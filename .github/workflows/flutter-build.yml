@@ -176,7 +176,7 @@ jobs:
           name: pcalc-express-linux-deb
           filename: pcalc-express-linux-deb
           version: ${{ steps.version.outputs.semver }}
-          path: build/linux/packages/deb/
+          path: build/linux/packages/deb/*.deb
           append-max-detail-suffix: true
           retention-days: 7
 
@@ -187,7 +187,7 @@ jobs:
           name: pcalc-express-linux-rpm
           filename: pcalc-express-linux-rpm
           version: ${{ steps.version.outputs.semver }}
-          path: build/linux/packages/rpm/
+          path: build/linux/packages/rpm/*.rpm
           append-max-detail-suffix: true
           retention-days: 7
 
@@ -342,7 +342,7 @@ jobs:
           name: pcalc-express-linux-gtk4-deb
           filename: pcalc-express-linux-gtk4-deb
           version: ${{ steps.version.outputs.semver }}
-          path: build/linux-gtk4/packages/deb/
+          path: build/linux-gtk4/packages/deb/*.deb
           append-max-detail-suffix: true
           retention-days: 7
 
@@ -353,7 +353,7 @@ jobs:
           name: pcalc-express-linux-gtk4-rpm
           filename: pcalc-express-linux-gtk4-rpm
           version: ${{ steps.version.outputs.semver }}
-          path: build/linux-gtk4/packages/rpm/
+          path: build/linux-gtk4/packages/rpm/*.rpm
           append-max-detail-suffix: true
           retention-days: 7
 
