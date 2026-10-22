@@ -89,10 +89,9 @@ jobs:
 
       - name: Upload Android artifact
         if: github.event_name != 'pull_request'
-        uses: richnetdesign/git-artifact-upload@v2
+        uses: richnetdesign/git-artifact-upload@v3
         with:
           name: pcalc-express-android-apk
-          filename: pcalc-express-android-apk
           version: ${{ steps.version.outputs.semver }}
           path: build/app/outputs/flutter-apk/app-release.apk
           append-max-detail-suffix: true
@@ -160,10 +159,9 @@ jobs:
 
       - name: Upload Linux artifact
         if: github.event_name != 'pull_request'
-        uses: richnetdesign/git-artifact-upload@v2
+        uses: richnetdesign/git-artifact-upload@v3
         with:
           name: pcalc-express-linux-bundle
-          filename: pcalc-express-linux-bundle
           version: ${{ steps.version.outputs.semver }}
           path: build/linux/x64/release/bundle/
           append-max-detail-suffix: true
@@ -171,10 +169,9 @@ jobs:
 
       - name: Upload Debian package
         if: github.event_name != 'pull_request'
-        uses: richnetdesign/git-artifact-upload@v2
+        uses: richnetdesign/git-artifact-upload@v3
         with:
           name: pcalc-express-linux-deb
-          filename: pcalc-express-linux-deb
           version: ${{ steps.version.outputs.semver }}
           path: build/linux/packages/deb/*.deb
           append-max-detail-suffix: true
@@ -182,10 +179,9 @@ jobs:
 
       - name: Upload RPM package
         if: github.event_name != 'pull_request'
-        uses: richnetdesign/git-artifact-upload@v2
+        uses: richnetdesign/git-artifact-upload@v3
         with:
           name: pcalc-express-linux-rpm
-          filename: pcalc-express-linux-rpm
           version: ${{ steps.version.outputs.semver }}
           path: build/linux/packages/rpm/*.rpm
           append-max-detail-suffix: true
@@ -315,10 +311,9 @@ jobs:
 
       - name: Upload GTK4 Flatpak artifact
         if: github.event_name != 'pull_request'
-        uses: richnetdesign/git-artifact-upload@v2
+        uses: richnetdesign/git-artifact-upload@v3
         with:
           name: pcalc-express-flatpak-gtk4
-          filename: pcalc-express-flatpak-gtk4
           version: ${{ steps.version.outputs.semver }}
           path: ${{ runner.temp }}/pcalc-express-flatpak-gtk4/ca.richyoung.pcalcexpress.gtk4.flatpak
           append-max-detail-suffix: true
@@ -326,10 +321,9 @@ jobs:
 
       - name: Upload Linux GTK4 artifact
         if: github.event_name != 'pull_request'
-        uses: richnetdesign/git-artifact-upload@v2
+        uses: richnetdesign/git-artifact-upload@v3
         with:
           name: pcalc-express-linux-x64-gtk4
-          filename: pcalc-express-linux-x64-gtk4
           version: ${{ steps.version.outputs.semver }}
           path: build/linux-gtk4/x64/release/bundle/
           append-max-detail-suffix: true
@@ -337,10 +331,9 @@ jobs:
 
       - name: Upload Linux GTK4 Debian package
         if: github.event_name != 'pull_request'
-        uses: richnetdesign/git-artifact-upload@v2
+        uses: richnetdesign/git-artifact-upload@v3
         with:
           name: pcalc-express-linux-gtk4-deb
-          filename: pcalc-express-linux-gtk4-deb
           version: ${{ steps.version.outputs.semver }}
           path: build/linux-gtk4/packages/deb/*.deb
           append-max-detail-suffix: true
@@ -348,10 +341,9 @@ jobs:
 
       - name: Upload Linux GTK4 RPM package
         if: github.event_name != 'pull_request'
-        uses: richnetdesign/git-artifact-upload@v2
+        uses: richnetdesign/git-artifact-upload@v3
         with:
           name: pcalc-express-linux-gtk4-rpm
-          filename: pcalc-express-linux-gtk4-rpm
           version: ${{ steps.version.outputs.semver }}
           path: build/linux-gtk4/packages/rpm/*.rpm
           append-max-detail-suffix: true
@@ -413,10 +405,9 @@ jobs:
         run: flutter build windows --release
 
       - name: Upload Windows artifact
-        uses: richnetdesign/git-artifact-upload@v2
+        uses: richnetdesign/git-artifact-upload@v3
         with:
           name: pcalc-express-windows-bundle
-          filename: pcalc-express-windows-bundle
           version: ${{ steps.version.outputs.semver }}
           path: build/windows/x64/runner/Release/
           append-max-detail-suffix: true
@@ -459,10 +450,9 @@ jobs:
 
       - name: Upload macOS artifact
         if: github.event_name != 'pull_request'
-        uses: richnetdesign/git-artifact-upload@v2
+        uses: richnetdesign/git-artifact-upload@v3
         with:
           name: pcalc-express-macos-app
-          filename: pcalc-express-macos-app
           version: ${{ steps.version.outputs.semver }}
           path: build/macos/Build/Products/Release/pcalc_express.app/
           append-max-detail-suffix: true
@@ -528,10 +518,9 @@ jobs:
 
       - name: Upload Flatpak artifact
         if: github.event_name != 'pull_request'
-        uses: richnetdesign/git-artifact-upload@v2
+        uses: richnetdesign/git-artifact-upload@v3
         with:
           name: pcalc-express-flatpak
-          filename: pcalc-express-flatpak
           version: ${{ steps.version.outputs.semver }}
           path: ${{ runner.temp }}/pcalc-express-flatpak/ca.richyoung.pcalcexpress.flatpak
           append-max-detail-suffix: true
@@ -575,10 +564,9 @@ jobs:
 
       - name: Upload Web WASM artifact
         if: github.event_name != 'pull_request'
-        uses: richnetdesign/git-artifact-upload@v2
+        uses: richnetdesign/git-artifact-upload@v3
         with:
           name: pcalc-express-web-wasm
-          filename: pcalc-express-web-wasm
           version: ${{ steps.version.outputs.semver }}
           path: build/web/
           append-max-detail-suffix: true
