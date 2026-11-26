@@ -86,7 +86,7 @@ the Flutter engine or modify the repository's default `.fvmrc` outside the job.
 
 - Branch: `3.48.0-gtk4.issue94804.20260925`
 - Framework revision: `e95aed6a2a35bdcc2242d944e08267b78f9ea317`
-- Prebuilt engine ID: `e0462bb4b7f33fb7bf4c59ba2a73cfa1d0385ce1`
+- Prebuilt engine ID: `36149448ce077b106a1b1b9f902e2d5b46dda0e1`
 
 This framework revision handles `SemanticsRole.slider`, `listBox`, and `option`
 from the published engine. Older framework pins fail during Dart compilation
@@ -95,8 +95,9 @@ with an incomplete semantics-role switch.
 The job sets these before FVM installs or runs Flutter:
 
 ```sh
-export FLUTTER_PREBUILT_ENGINE_VERSION=e0462bb4b7f33fb7bf4c59ba2a73cfa1d0385ce1
-export FLUTTER_ENGINE_STORAGE_BASE_URL=https://pub-79a02b1963fb4da6b5e4e4816e8b7146.r2.dev
+export FLUTTER_PREBUILT_ENGINE_VERSION=36149448ce077b106a1b1b9f902e2d5b46dda0e1
+export FLUTTER_STORAGE_BASE_URL=https://pub-79a02b1963fb4da6b5e4e4816e8b7146.r2.dev
+export FLUTTER_ENGINE_STORAGE_BASE_URL="$FLUTTER_STORAGE_BASE_URL"
 ```
 
 The installer also checks that `gen_snapshot --version` matches the installed
@@ -114,9 +115,8 @@ must be refreshed too; downloading only the engine archives is insufficient.
 
 The installer downloads and validates the three standard Linux engine archives
 from R2 with [`tools/install_gtk4_prebuilt_engine.sh`](../tools/install_gtk4_prebuilt_engine.sh).
-It intentionally does not globally set `FLUTTER_STORAGE_BASE_URL`: the bucket
-holds custom engine artifacts, while Flutter's default storage continues to
-provide common assets such as Material fonts.
+Source these exports before direct FVM commands as well. Flutter and the
+explicit archive installer use the same public mirror, including shared fonts.
 
 Each archive must retain the regular Linux engine contract: `gen_snapshot`,
 the public `flutter_linux` headers, `LICENSE.flutter_gtk.md`, and the GTK3
