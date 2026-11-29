@@ -86,11 +86,21 @@ the Flutter engine or modify the repository's default `.fvmrc` outside the job.
 
 - Branch: `3.48.0-gtk4.issue94804.20260925`
 - Framework revision: `e95aed6a2a35bdcc2242d944e08267b78f9ea317`
+- Upstream framework version tag: `3.50.0-0.1.pre`
 - Prebuilt engine ID: `36149448ce077b106a1b1b9f902e2d5b46dda0e1`
 
 This framework revision handles `SemanticsRole.slider`, `listBox`, and `option`
 from the published engine. Older framework pins fail during Dart compilation
 with an incomplete semantics-role switch.
+
+The GTK4 job fetches the upstream version tag into the FVM SDK checkout and
+regenerates `bin/cache/flutter.version.json`. Flutter uses the tag to derive
+the framework version for Pub's SDK constraints. The 3.50 beta tag and the
+pinned checkout share an upstream merge base. Flutter's version logic counts
+commits from that shared base. If FVM installs a fork without
+version tags, Pub sees `0.0.0-unknown` and rejects dependencies such as
+`qr_flutter`. The engine artifact ID supplies download paths. Flutter's Git
+date lookup may warn when that ID has no corresponding Git object.
 
 The job sets these before FVM installs or runs Flutter:
 
