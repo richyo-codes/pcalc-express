@@ -1441,31 +1441,59 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
         tooltip: 'About',
         onPressed: () => showDialog<void>(
           context: context,
-          builder: (context) => SimpleDialog(
-            title: const Text('About pcalc express'),
-            children: [
-              const Padding(
-                padding: EdgeInsets.symmetric(horizontal: 24, vertical: 8),
-                child: Text(
-                  'Programmer-focused expression calculator.\nCopyright © 2026 Richard Young',
+          builder: (context) => AlertDialog(
+            scrollable: true,
+            title: Row(
+              children: [
+                Image.asset(
+                  appIconAsset,
+                  width: 44,
+                  height: 44,
+                  excludeFromSemantics: true,
                 ),
-              ),
-              SimpleDialogOption(
-                child: const Text('Source code (AGPLv3)'),
-                onPressed: () => launchUrl(
-                  _sourceCodeUri,
-                  mode: LaunchMode.externalApplication,
-                ),
-              ),
-              SimpleDialogOption(
-                child: const Text('Open-source licenses'),
-                onPressed: () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => const LicensesScreen(),
+                const SizedBox(width: 12),
+                const Flexible(child: Text(appTitle)),
+              ],
+            ),
+            content: SizedBox(
+              width: 320,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(appDescription),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Copyright © 2026 Richard Young',
+                    style: Theme.of(context).textTheme.bodySmall,
                   ),
-                ),
+                  const Divider(height: 24),
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: const Icon(Icons.code),
+                    title: const Text('Source code (AGPLv3)'),
+                    trailing: const Icon(Icons.open_in_new, size: 16),
+                    onTap: () => launchUrl(
+                      _sourceCodeUri,
+                      mode: LaunchMode.externalApplication,
+                    ),
+                  ),
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: const Icon(Icons.description_outlined),
+                    title: const Text('Open-source licenses'),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const LicensesScreen(),
+                      ),
+                    ),
+                  ),
+                ],
               ),
-              SimpleDialogOption(
+            ),
+            actions: [
+              TextButton(
                 onPressed: () => Navigator.pop(context),
                 child: const Text('Close'),
               ),
