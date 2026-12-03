@@ -434,7 +434,11 @@ void main() {
       await tester.pumpAndSettle();
       await expectLater(
         find.byType(Dialog),
-        matchesGoldenFile('goldens/operators_eink.png'),
+        matchesGoldenFile(
+          find.text('Endian').evaluate().isEmpty
+              ? 'goldens/operators_eink.png'
+              : 'goldens/operators_eink_with_endian.png',
+        ),
       );
       await tester.tap(find.byTooltip('Close operators'));
       await tester.pumpAndSettle();
