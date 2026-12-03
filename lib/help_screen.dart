@@ -61,8 +61,8 @@ class HelpScreen extends StatelessWidget {
                     'Decimal, hexadecimal, binary, and floating-point views show the result in different formats. Use the copy button beside a value to copy it. Typed backends supply integer width and signedness, which affect the bit representation. In compact layouts, select a result tab or use Show all result units to expand.',
                   ),
                   const _HelpSection(
-                    'History and layout',
-                    'Open the application menu for History and reuse a previous expression. The same menu contains Settings, theme switching, and keypad visibility. The keypad adapts to the available space, with general arithmetic and programmer operators.',
+                    'Layout',
+                    'Open the application menu for Settings, theme switching, and keypad visibility. The keypad adapts to the available space, with general arithmetic and programmer operators.',
                   ),
                   const _HelpSection(
                     'Choose your expression language',

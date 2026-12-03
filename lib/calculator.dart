@@ -484,15 +484,17 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
           numericValue,
           decimalPlaces: floatPrecisionNotifier.value,
         );
-        history.add(
-          HistoryEntry(
-            expression: input,
-            decimal: decimalResult,
-            hex: hexResult,
-            binary: binaryResult,
-            floatValue: floatResult,
-          ),
-        );
+        if (enableHistory) {
+          history.add(
+            HistoryEntry(
+              expression: input,
+              decimal: decimalResult,
+              hex: hexResult,
+              binary: binaryResult,
+              floatValue: floatResult,
+            ),
+          );
+        }
       });
     } catch (e) {
       _containerResult = null;
@@ -1404,6 +1406,12 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
 
     final isDarkTheme = Theme.of(context).brightness == Brightness.dark;
     final headerActions = [
+      if (enableHistory)
+        WindowChromeActionButton(
+          icon: Icons.history,
+          tooltip: 'History',
+          onPressed: _openHistorySheet,
+        ),
       WindowChromeActionButton(
         icon: Icons.share_outlined,
         tooltip: 'Share calculation',
@@ -1412,17 +1420,53 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
           expression: _controller.text,
         ),
       ),
-      WindowChromeActionButton(
-        icon: Icons.history,
-        tooltip: 'History',
-        onPressed: _openHistorySheet,
-      ),
       if (enableCustomVariables)
         WindowChromeActionButton(
           icon: Icons.add,
           tooltip: 'Add Variable',
           onPressed: _showAddVariableDialog,
         ),
+      WindowChromeActionButton(
+        icon: Icons.dialpad_outlined,
+        tooltip: showCalcButtons
+            ? 'Hide calculator buttons'
+            : 'Show calculator buttons',
+        onPressed: () {
+          setState(() {
+            showCalcButtons = !showCalcButtons;
+          });
+        },
+      ),
+      WindowChromeActionButton(
+        icon: isDarkTheme
+            ? Icons.light_mode_outlined
+            : Icons.dark_mode_outlined,
+        tooltip: isDarkTheme ? 'Switch to light theme' : 'Switch to dark theme',
+        onPressed: () async {
+          final mode = isDarkTheme ? AppTheme.light : AppTheme.dark;
+          themeModeNotifier.value = mode;
+          await saveThemeMode(mode);
+        },
+      ),
+      WindowChromeActionButton(
+        icon: Icons.settings,
+        tooltip: 'Settings',
+        onPressed: () async {
+          final result = await showDialog<bool>(
+            context: context,
+            barrierDismissible: false,
+            builder: (context) => SettingsDialog(
+              themeColor: widget.themeColor ?? Colors.red,
+              showCalcButtonsDesktop: showCalcButtons,
+            ),
+          );
+          if (result is bool) {
+            setState(() {
+              showCalcButtons = result;
+            });
+          }
+        },
+      ),
       WindowChromeActionButton(
         icon: Icons.help_outline,
         tooltip: 'Help',
@@ -1500,47 +1544,6 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
             ],
           ),
         ),
-      ),
-      WindowChromeActionButton(
-        icon: Icons.dialpad_outlined,
-        tooltip: showCalcButtons
-            ? 'Hide calculator buttons'
-            : 'Show calculator buttons',
-        onPressed: () {
-          setState(() {
-            showCalcButtons = !showCalcButtons;
-          });
-        },
-      ),
-      WindowChromeActionButton(
-        icon: isDarkTheme
-            ? Icons.light_mode_outlined
-            : Icons.dark_mode_outlined,
-        tooltip: isDarkTheme ? 'Switch to light theme' : 'Switch to dark theme',
-        onPressed: () async {
-          final mode = isDarkTheme ? AppTheme.light : AppTheme.dark;
-          themeModeNotifier.value = mode;
-          await saveThemeMode(mode);
-        },
-      ),
-      WindowChromeActionButton(
-        icon: Icons.settings,
-        tooltip: 'Settings',
-        onPressed: () async {
-          final result = await showDialog<bool>(
-            context: context,
-            barrierDismissible: false,
-            builder: (context) => SettingsDialog(
-              themeColor: widget.themeColor ?? Colors.red,
-              showCalcButtonsDesktop: showCalcButtons,
-            ),
-          );
-          if (result is bool) {
-            setState(() {
-              showCalcButtons = result;
-            });
-          }
-        },
       ),
     ];
 

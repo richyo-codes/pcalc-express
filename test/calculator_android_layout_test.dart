@@ -268,6 +268,7 @@ void main() {
     await tester.tap(find.byTooltip('Application menu'));
     await tester.pumpAndSettle();
 
+    expect(find.text('History'), findsNothing);
     await tester.tap(find.text('About'));
     await tester.pumpAndSettle();
     expect(find.text('Source code (AGPLv3)'), findsOneWidget);

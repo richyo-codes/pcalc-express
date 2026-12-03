@@ -55,7 +55,7 @@ are not accepted; results must be numeric constant expressions.
 - General includes **SPACE** beside the parentheses. **More ▾** opens a centered
   operator palette with Numbers, Bitwise, Logic, and Math categories.
 - Syntax coloring and bracket matching help you read nested expressions.
-- Reuse calculations from session history, expand or collapse result units, and
+- Expand or collapse result units and
   switch between light and dark themes from the application menu.
 - **Settings → Use system keyboard** lets you choose the phone keyboard or the
   calculator keypad. Your choice is saved; physical keyboards remain usable.
