@@ -34,6 +34,10 @@ final Uri _sourceCodeUri = Uri.parse(
   'https://github.com/richyo-codes/pcalc-express',
 );
 
+final Uri _privacyPolicyUri = Uri.parse(
+  'https://richyo-codes.github.io/pcalc-express/privacy.html',
+);
+
 class AppScrollBehavior extends MaterialScrollBehavior {
   // Enable drag with mouse/trackpad on desktop (touch already works on mobile)
   @override
@@ -1519,6 +1523,16 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
                     trailing: const Icon(Icons.open_in_new, size: 16),
                     onTap: () => launchUrl(
                       _sourceCodeUri,
+                      mode: LaunchMode.externalApplication,
+                    ),
+                  ),
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: const Icon(Icons.privacy_tip_outlined),
+                    title: const Text('Privacy Policy'),
+                    trailing: const Icon(Icons.open_in_new, size: 16),
+                    onTap: () => launchUrl(
+                      _privacyPolicyUri,
                       mode: LaunchMode.externalApplication,
                     ),
                   ),

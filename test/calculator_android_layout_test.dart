@@ -272,6 +272,7 @@ void main() {
     await tester.tap(find.text('About'));
     await tester.pumpAndSettle();
     expect(find.text('Source code (AGPLv3)'), findsOneWidget);
+    expect(find.text('Privacy Policy'), findsOneWidget);
   });
 
   testWidgets('About opens the licenses page on a phone', (tester) async {
