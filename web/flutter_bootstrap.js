@@ -20,7 +20,23 @@ async function startCalculator() {
       // Calculator startup remains available when service workers are blocked.
     }
   }
-  _flutter.loader.load({ config: { canvasKitBaseUrl: 'canvaskit/' } });
+  const config = { canvasKitBaseUrl: 'canvaskit/' };
+  await _flutter.loader.load({
+    config,
+    onEntrypointLoaded: async (engineInitializer) => {
+      try {
+        const appRunner = await engineInitializer.initializeEngine(config);
+        await appRunner.runApp();
+      } catch (error) {
+        reportStartupError(error);
+      }
+    },
+  });
 }
 
-startCalculator();
+function reportStartupError(error) {
+  console.error('Calculator startup failed', error);
+  window.dispatchEvent(new Event('pcalc-startup-error'));
+}
+
+startCalculator().catch(reportStartupError);

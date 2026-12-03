@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
   <!--
     If you are serving your web app in a path other than the root, change the
@@ -17,6 +17,7 @@
   <base href="$FLUTTER_BASE_HREF">
 
   <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
   <meta name="description" content="Programmer-focused expression calculator.">
   <meta name="theme-color" content="#B71C1C">
@@ -32,8 +33,114 @@
 
   <title>PCalc Express</title>
   <link rel="manifest" href="manifest.json">
+  <style>
+    #startup-screen {
+      --startup-accent: #b71c1c;
+      --startup-track: #ecd9d8;
+      position: fixed;
+      z-index: 1;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      background: #fff8f7;
+      color: #251917;
+      text-align: center;
+      font-family: system-ui, sans-serif;
+    }
+
+    #startup-screen h1 {
+      margin: 12px 0 6px;
+      font-size: 1.5rem;
+      font-weight: 650;
+    }
+
+    #startup-screen p {
+      margin: 0;
+    }
+
+    #startup-progress {
+      width: 120px;
+      height: 4px;
+      margin: 20px auto 0;
+      overflow: hidden;
+      border-radius: 999px;
+      background: var(--startup-track);
+    }
+
+    #startup-progress::before {
+      display: block;
+      width: 40%;
+      height: 100%;
+      border-radius: inherit;
+      background: var(--startup-accent);
+      content: "";
+      animation: startup-progress 1.2s ease-in-out infinite alternate;
+    }
+
+    #startup-retry {
+      min-height: 44px;
+      margin-top: 16px;
+      padding: 0 16px;
+      border: 1px solid var(--startup-accent);
+      border-radius: 8px;
+      background: transparent;
+      color: inherit;
+      font: inherit;
+      cursor: pointer;
+    }
+
+    @keyframes startup-progress {
+      from { transform: translateX(0); }
+      to { transform: translateX(150%); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      #startup-progress::before { animation: none; }
+    }
+
+    @media (prefers-color-scheme: dark) {
+      #startup-screen {
+        --startup-accent: #ffb4ab;
+        --startup-track: #563330;
+        background: #1c1615;
+        color: #f5dedb;
+      }
+    }
+  </style>
 </head>
 <body>
-  <script src="flutter_bootstrap.js" async></script>
+  <div id="startup-screen">
+    <div>
+      <img src="icons/Icon-192.png" alt="" width="64" height="64">
+      <h1>pcalc express</h1>
+      <p id="startup-status" role="status">Loading calculator…</p>
+      <div id="startup-progress" aria-hidden="true"></div>
+      <button id="startup-retry" type="button" hidden>Reload</button>
+      <noscript>
+        <style>#startup-status, #startup-progress { display: none; }</style>
+        <p>Enable JavaScript to use the calculator.</p>
+      </noscript>
+    </div>
+  </div>
+  <script id="flutter-bootstrap" src="flutter_bootstrap.js" defer></script>
+  <script>
+    const startupScreen = document.getElementById('startup-screen');
+    const retry = document.getElementById('startup-retry');
+
+    function showStartupError() {
+      document.getElementById('startup-status').textContent = 'The calculator could not load.';
+      document.getElementById('startup-progress').hidden = true;
+      retry.hidden = false;
+    }
+
+    window.addEventListener('flutter-first-frame', () => {
+      startupScreen.remove();
+      window.removeEventListener('pcalc-startup-error', showStartupError);
+    }, { once: true });
+    window.addEventListener('pcalc-startup-error', showStartupError, { once: true });
+    document.getElementById('flutter-bootstrap').addEventListener('error', showStartupError);
+    retry.addEventListener('click', () => location.reload());
+  </script>
 </body>
 </html>
