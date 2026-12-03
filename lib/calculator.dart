@@ -1033,9 +1033,12 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
       constraints: const BoxConstraints(maxWidth: 640),
       builder: (sheetContext) {
         return SafeArea(
-          child: SizedBox(
-            height: MediaQuery.sizeOf(sheetContext).height * 0.6,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              maxHeight: MediaQuery.sizeOf(sheetContext).height * 0.75,
+            ),
             child: Column(
+              mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Padding(
@@ -1056,9 +1059,10 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
                     ],
                   ),
                 ),
-                Expanded(
+                Flexible(
                   child: history.isEmpty
                       ? const Center(
+                          heightFactor: 1,
                           child: Padding(
                             padding: EdgeInsets.all(24),
                             child: Text(
@@ -1068,6 +1072,7 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
                           ),
                         )
                       : ListView.separated(
+                          shrinkWrap: true,
                           padding: const EdgeInsets.symmetric(
                             horizontal: 12,
                             vertical: 8,
@@ -1075,32 +1080,53 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
                           itemCount: history.length,
                           itemBuilder: (context, index) {
                             final entry = history[history.length - 1 - index];
-                            return ListTile(
-                              onTap: () {
-                                Navigator.of(sheetContext).pop();
-                                _reuseHistoryEntry(entry);
-                              },
-                              title: Text(entry.expression),
-                              subtitle: Text(
-                                'Dec: ${entry.decimal}\nHex: ${entry.hex}\nBin: ${entry.binary}\nFloat: ${entry.floatValue}',
+                            void reuse() {
+                              Navigator.of(sheetContext).pop();
+                              _reuseHistoryEntry(entry);
+                            }
+
+                            return Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 6,
                               ),
-                              trailing: Row(
-                                mainAxisSize: MainAxisSize.min,
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  IconButton(
-                                    icon: const Icon(Icons.content_paste),
-                                    tooltip: 'Reuse expression',
-                                    onPressed: () {
-                                      Navigator.of(sheetContext).pop();
-                                      _reuseHistoryEntry(entry);
-                                    },
-                                  ),
-                                  IconButton(
-                                    icon: const Icon(Icons.copy),
-                                    tooltip: 'Copy decimal result',
-                                    onPressed: () => Clipboard.setData(
-                                      ClipboardData(text: entry.decimal),
+                                  InkWell(
+                                    onTap: reuse,
+                                    child: Text(
+                                      '${entry.expression} = ${entry.decimal}',
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .titleMedium,
                                     ),
+                                  ),
+                                  const SizedBox(height: 6),
+                                  Wrap(
+                                    spacing: 16,
+                                    runSpacing: 4,
+                                    children: [
+                                      Text('Hex  ${entry.hex}'),
+                                      Text('Bin  ${entry.binary}'),
+                                      Text('Float  ${entry.floatValue}'),
+                                    ],
+                                  ),
+                                  Wrap(
+                                    children: [
+                                      TextButton.icon(
+                                        onPressed: reuse,
+                                        icon: const Icon(Icons.replay),
+                                        label: const Text('Reuse expression'),
+                                      ),
+                                      TextButton.icon(
+                                        onPressed: () => Clipboard.setData(
+                                          ClipboardData(text: entry.decimal),
+                                        ),
+                                        icon: const Icon(Icons.copy),
+                                        label: const Text('Copy result'),
+                                      ),
+                                    ],
                                   ),
                                 ],
                               ),
