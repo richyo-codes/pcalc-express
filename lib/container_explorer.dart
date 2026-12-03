@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:pcalc_expression_engine/pcalc_expression_engine.dart';
 
+import 'app_brand.dart';
+import 'window_drag_controller.dart';
 import 'format_helper.dart';
 import 'result_display.dart';
 import 'result_preferences.dart';
@@ -324,8 +326,8 @@ Future<void> showContainerExplorer(
   animationStyle: AnimationStyle.noAnimation,
   builder: (context) => Dialog.fullscreen(
     child: Scaffold(
-      appBar: AppBar(
-        title: const Text('Container result'),
+      appBar: WindowChromeHeader(
+        title: const AppTitleLabel(section: 'Container result'),
         leading: IconButton(
           tooltip: 'Close explorer',
           icon: const Icon(Icons.close),
