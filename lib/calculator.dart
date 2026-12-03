@@ -1275,8 +1275,13 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
   Widget build(BuildContext context) {
     final size = MediaQuery.of(context).size;
     final useWideLayout = _usesWideLayoutPlatform;
+    final phoneResults = isAndroid && _mobileKeypad;
+    final availableHeight =
+        size.height - MediaQuery.viewInsetsOf(context).bottom;
     final adaptiveResultsExpanded =
-        useWideLayout || (size.width >= 360 && size.height >= 760);
+        useWideLayout ||
+        (size.width >= 360 &&
+            (phoneResults ? availableHeight >= 740 : size.height >= 760));
     final bool useCompactResults = switch (_resultDisplayMode) {
       ResultDisplayMode.adaptive => !adaptiveResultsExpanded,
       ResultDisplayMode.expanded => false,
@@ -1285,8 +1290,6 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
     final bool useCompactButtons =
         // The merged board needs 720px plus the body's horizontal padding.
         size.width < 752 || size.height < 720 || !useWideLayout;
-    final availableHeight =
-        size.height - MediaQuery.viewInsetsOf(context).bottom;
     // Reserve space for the results, window chrome, keypad selector and at
     // least one usable row of keys. Remaining keypad rows can scroll.
     final reservedHeight = showCalcButtons
@@ -1368,6 +1371,7 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
       }
       return ResultsPanel(
         compact: compact,
+        phoneLayout: phoneResults,
         decimal: decimalResult,
         hexadecimal: hexResult,
         binary: binaryResult,
@@ -1551,8 +1555,14 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
                 ),
               ],
             ),
-            body: Padding(
-              padding: const EdgeInsets.all(16.0),
+            body: SafeArea(
+              top: false,
+              left: isAndroid,
+              right: isAndroid,
+              bottom: isAndroid,
+              minimum: isAndroid
+                  ? const EdgeInsets.fromLTRB(16, 12, 16, 8)
+                  : const EdgeInsets.all(16),
               child: Column(
                 children: [
                   Expanded(
@@ -1772,9 +1782,9 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
                                     child: buildWideCalcButtonsBoard(),
                                   ),
                           ),
-                          const SizedBox(height: 10),
+                          if (!phoneResults) const SizedBox(height: 10),
                         ],
-                        const SizedBox(height: 20),
+                        if (!phoneResults) const SizedBox(height: 20),
                       ],
                     ),
                   ),

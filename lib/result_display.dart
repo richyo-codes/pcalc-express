@@ -18,6 +18,7 @@ class ResultsPanel extends StatelessWidget {
     required this.onDisplayModeChanged,
     required this.onCopy,
     this.copiedLabel,
+    this.phoneLayout = false,
   });
 
   final bool compact;
@@ -31,6 +32,7 @@ class ResultsPanel extends StatelessWidget {
   final ValueChanged<ResultDisplayMode> onDisplayModeChanged;
   final void Function(String label, String value) onCopy;
   final String? copiedLabel;
+  final bool phoneLayout;
 
   @override
   Widget build(BuildContext context) {
@@ -39,33 +41,38 @@ class ResultsPanel extends StatelessWidget {
         children: [
           ResultField(
             label: 'Decimal',
+            phoneLayout: phoneLayout,
+            shortLabel: 'Dec',
             value: decimal,
             isError: hasCalculationError,
             copied: copiedLabel == 'Decimal',
             onCopy: onCopy,
             labelAction: IconButton(
-              visualDensity: VisualDensity.compact,
-              constraints: const BoxConstraints.tightFor(width: 28, height: 28),
-              padding: EdgeInsets.zero,
-              icon: const Icon(Icons.unfold_less, size: 18),
               tooltip: 'Show one result unit',
+              icon: const Icon(Icons.expand_less),
               onPressed: () => onDisplayModeChanged(ResultDisplayMode.compact),
             ),
           ),
           ResultField(
             label: 'Hexadecimal',
+            phoneLayout: phoneLayout,
+            shortLabel: 'Hex',
             value: hexadecimal,
             copied: copiedLabel == 'Hexadecimal',
             onCopy: onCopy,
           ),
           ResultField(
             label: 'Binary',
+            phoneLayout: phoneLayout,
+            shortLabel: 'Bin',
             value: binary,
             copied: copiedLabel == 'Binary',
             onCopy: onCopy,
           ),
           ResultField(
             label: 'Floating Point',
+            phoneLayout: phoneLayout,
+            shortLabel: 'Float',
             value: floatingPoint,
             copied: copiedLabel == 'Floating Point',
             onCopy: onCopy,
@@ -111,6 +118,7 @@ class ResultsPanel extends StatelessWidget {
           label: selectedLabel,
           value: selectedValue,
           compact: true,
+          phoneLayout: phoneLayout,
           isError: hasCalculationError && selectedLabel == 'Dec',
           showLabel: false,
           copied: copiedLabel == selectedLabel,
@@ -132,6 +140,8 @@ class ResultField extends StatelessWidget {
     this.showLabel = true,
     this.copied = false,
     this.labelAction,
+    this.phoneLayout = false,
+    this.shortLabel,
   });
 
   final String label;
@@ -141,6 +151,8 @@ class ResultField extends StatelessWidget {
   final bool showLabel;
   final bool copied;
   final Widget? labelAction;
+  final bool phoneLayout;
+  final String? shortLabel;
   final void Function(String label, String value) onCopy;
 
   @override
@@ -155,26 +167,35 @@ class ResultField extends StatelessWidget {
       borderSide: BorderSide(color: borderColor),
     );
     final enabled = value.isNotEmpty && value != 'Error';
+    final valueText = SelectableText(
+      value,
+      maxLines: 1,
+      style: TextStyle(
+        fontSize: compact ? 14 : 16,
+        fontFeatures: phoneLayout ? const [FontFeature.tabularFigures()] : null,
+        color: isError ? colorScheme.error : null,
+      ),
+    );
 
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
+      padding: EdgeInsets.symmetric(vertical: phoneLayout ? 0 : 4),
       child: Row(
         children: [
           if (showLabel)
             SizedBox(
-              width: compact ? 90 : 110,
+              width: phoneLayout ? 60 : (compact ? 90 : 110),
               child: Row(
                 children: [
                   Expanded(
                     child: Text(
-                      label,
+                      phoneLayout ? shortLabel ?? label : label,
+                      semanticsLabel: phoneLayout ? label : null,
                       style: TextStyle(
-                        fontSize: compact ? 14 : 16,
+                        fontSize: compact || phoneLayout ? 14 : 16,
                         fontWeight: FontWeight.bold,
                       ),
                     ),
                   ),
-                  if (labelAction != null) labelAction!,
                 ],
               ),
             ),
@@ -182,31 +203,32 @@ class ResultField extends StatelessWidget {
             child: MergeSemantics(
               child: Semantics(
                 label: '$label result',
-                child: InputDecorator(
-                  decoration: InputDecoration(
-                    isDense: true,
-                    contentPadding: EdgeInsets.symmetric(
-                      vertical: compact ? 6 : 8,
-                      horizontal: compact ? 6 : 8,
-                    ),
-                    border: border,
-                    enabledBorder: border,
-                  ),
-                  child: SelectableText(
-                    value,
-                    maxLines: 1,
-                    style: TextStyle(
-                      fontSize: compact ? 14 : 16,
-                      color: isError ? colorScheme.error : null,
-                    ),
-                  ),
-                ),
+                child: phoneLayout
+                    ? valueText
+                    : InputDecorator(
+                        decoration: InputDecoration(
+                          isDense: true,
+                          contentPadding: EdgeInsets.symmetric(
+                            vertical: compact ? 6 : 8,
+                            horizontal: compact ? 6 : 8,
+                          ),
+                          border: border,
+                          enabledBorder: border,
+                        ),
+                        child: valueText,
+                      ),
               ),
             ),
           ),
-          if (label == 'Hex' || label == 'Hexadecimal') const HexFormatMenu(),
-          if (label == 'Float' || label == 'Floating Point')
-            const FloatPrecisionMenu(),
+          if (!compact || label == 'Hex' || label == 'Float')
+            SizedBox(
+              width: 48,
+              child: switch (label) {
+                'Hex' || 'Hexadecimal' => const HexFormatMenu(),
+                'Float' || 'Floating Point' => const FloatPrecisionMenu(),
+                _ => labelAction,
+              },
+            ),
           MergeSemantics(
             child: Semantics(
               label: 'Copy $label result',
