@@ -763,20 +763,26 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
     return [_generalPanel, programmerPanel];
   }
 
-  List<CalcButtonConfig> get _wideProgrammerButtons => [
-    ..._hexDigitButtons,
-    ..._prefixButtons,
-    const CalcButtonConfig(
-      displayText: 'ANS',
-      tooltip: 'Reuse the previous answer',
-    ),
-    ..._bitwiseOperators,
-    const CalcButtonConfig(displayText: '<<', tooltip: 'Shift left'),
-    const CalcButtonConfig(displayText: '>>', tooltip: 'Shift right'),
-    const CalcButtonConfig(displayText: 'MOD', tooltip: 'Modulo operation'),
-    const CalcButtonConfig(displayText: '%', tooltip: 'Percentage operator'),
-    const CalcButtonConfig(displayText: 'POW', tooltip: 'Power function'),
-    ..._logicalOperators,
+  List<List<CalcButtonConfig>> get _wideProgrammerRows => [
+    _hexDigitButtons,
+    [
+      ..._prefixButtons,
+      const CalcButtonConfig(
+        displayText: 'ANS',
+        tooltip: 'Reuse the previous answer',
+      ),
+    ],
+    [
+      ..._bitwiseOperators,
+      const CalcButtonConfig(displayText: '<<', tooltip: 'Shift left'),
+      const CalcButtonConfig(displayText: '>>', tooltip: 'Shift right'),
+    ],
+    _logicalOperators,
+    const [
+      CalcButtonConfig(displayText: 'MOD', tooltip: 'Modulo operation'),
+      CalcButtonConfig(displayText: '%', tooltip: 'Percentage operator'),
+      CalcButtonConfig(displayText: 'POW', tooltip: 'Power function'),
+    ],
   ];
 
   // Page names for selector
@@ -923,8 +929,6 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
   }
 
   Widget buildWideCalcButtonsBoard() {
-    final programmerButtons = _wideProgrammerButtons;
-
     return LayoutBuilder(
       builder: (context, constraints) {
         final useMergedBoard = constraints.maxWidth >= 720;
@@ -966,19 +970,28 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
                     style: Theme.of(context).textTheme.labelLarge,
                   ),
                   const SizedBox(height: 8),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: programmerButtons.map((button) {
-                      final isLongLabel = button.displayText.length >= 3;
-                      return buildStandaloneCalcButton(
-                        button,
-                        width: isLongLabel ? 72 : 56,
-                        height: 44,
-                        fontSize: isLongLabel ? 15 : 17,
-                      );
-                    }).toList(),
-                  ),
+                  for (final row in _wideProgrammerRows)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          for (final button in row)
+                            buildStandaloneCalcButton(
+                              button,
+                              width: math.min(
+                                64.0,
+                                (constraints.maxWidth - 396 - 40) / 6,
+                              ),
+                              height: 44,
+                              fontSize: button.displayText.length >= 3
+                                  ? 15
+                                  : 17,
+                            ),
+                        ],
+                      ),
+                    ),
                 ],
               ),
             ),
