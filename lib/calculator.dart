@@ -25,6 +25,9 @@ import 'endian_buttons.dart';
 import 'container_explorer.dart';
 
 import 'package:pcalc_express/help_screen.dart';
+
+import 'licenses_screen.dart';
+
 import 'package:pcalc_express/format_helper.dart';
 
 final Uri _sourceCodeUri = Uri.parse(
@@ -1391,11 +1394,41 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
         },
       ),
       WindowChromeActionButton(
-        icon: Icons.code,
-        tooltip: 'Source code (AGPLv3)',
-        onPressed: () async {
-          await launchUrl(_sourceCodeUri, mode: LaunchMode.externalApplication);
-        },
+        icon: Icons.info_outline,
+        tooltip: 'About',
+        onPressed: () => showDialog<void>(
+          context: context,
+          builder: (context) => SimpleDialog(
+            title: const Text('About pcalc express'),
+            children: [
+              const Padding(
+                padding: EdgeInsets.symmetric(horizontal: 24, vertical: 8),
+                child: Text(
+                  'Programmer-focused expression calculator.\nCopyright © 2026 Richard Young',
+                ),
+              ),
+              SimpleDialogOption(
+                child: const Text('Source code (AGPLv3)'),
+                onPressed: () => launchUrl(
+                  _sourceCodeUri,
+                  mode: LaunchMode.externalApplication,
+                ),
+              ),
+              SimpleDialogOption(
+                child: const Text('Open-source licenses'),
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => const LicensesScreen(),
+                  ),
+                ),
+              ),
+              SimpleDialogOption(
+                onPressed: () => Navigator.pop(context),
+                child: const Text('Close'),
+              ),
+            ],
+          ),
+        ),
       ),
       WindowChromeActionButton(
         icon: Icons.dialpad_outlined,

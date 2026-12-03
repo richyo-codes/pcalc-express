@@ -1,5 +1,7 @@
 import 'package:expressions/expressions.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:pcalc_express/app_brand.dart';
 import 'package:pcalc_express/backend_preferences.dart';
 import 'package:pcalc_express/calculator.dart';
@@ -11,6 +13,21 @@ import 'package:pcalc_expression_engine/pcalc_expression_engine.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  LicenseRegistry.addLicense(() async* {
+    // Flutter collects package LICENSE files automatically. These notices
+    // cover native code bundled by the evaluator packages.
+    const licenses = {
+      'Clang': 'clang.txt',
+      'LLVM': 'llvm.txt',
+      'TinyExpr and TinyExpr++': 'tinyexpr.txt',
+    };
+    for (final license in licenses.entries) {
+      final text = await rootBundle.loadString(
+        'assets/licenses/${license.value}',
+      );
+      yield LicenseEntryWithLineBreaks([license.key], text);
+    }
+  });
   await loadInputPreferences();
   await loadResultPreferences();
   await detectEinkDevice();

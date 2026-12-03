@@ -263,12 +263,27 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('application menu offers the AGPL source code', (tester) async {
+  testWidgets('About offers the AGPL source code', (tester) async {
     await _pumpCalculatorHarness(tester, surfaceSize: const Size(620, 800));
     await tester.tap(find.byTooltip('Application menu'));
     await tester.pumpAndSettle();
 
+    await tester.tap(find.text('About'));
+    await tester.pumpAndSettle();
     expect(find.text('Source code (AGPLv3)'), findsOneWidget);
+  });
+
+  testWidgets('About opens the licenses page on a phone', (tester) async {
+    await _pumpCalculatorHarness(tester, surfaceSize: const Size(393, 852));
+    await tester.tap(find.byTooltip('Application menu'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('About'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Open-source licenses'));
+    await tester.pumpAndSettle();
+
+    expect(find.widgetWithText(TextField, 'Find a package'), findsOneWidget);
   });
 
   testWidgets('mobile grouped keys insert at the cursor', (tester) async {
