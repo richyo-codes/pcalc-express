@@ -20,7 +20,11 @@ final class ClangConstexprBackend implements ExpressionBackend {
       );
     }
     await clang.initializeClangConstexpr();
-    evaluate('1 + 1');
+    // Web initialization already instantiates the evaluator. Native FFI
+    // resolves the library on its first call.
+    if (!capabilities.isWeb) {
+      evaluate('1 + 1');
+    }
   }
 
   @override
