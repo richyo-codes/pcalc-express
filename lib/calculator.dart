@@ -1339,18 +1339,6 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
     }
 
     final buttonPanels = _buildButtonPanels(useCompactButtons);
-    final Widget inlineCalcButton = MergeSemantics(
-      child: Semantics(
-        label: 'Calculate',
-        button: true,
-        child: IconButton.filled(
-          icon: const Icon(Icons.calculate_outlined),
-          tooltip: 'Calculate',
-          onPressed: _calculateResult,
-        ),
-      ),
-    );
-
     final Widget inlineClearButton = MergeSemantics(
       child: Semantics(
         label: 'Clear expression',
@@ -1593,6 +1581,17 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
               backgroundColor: Theme.of(context).colorScheme.surface,
               foregroundColor: Theme.of(context).colorScheme.onSurface,
               actions: [
+                MergeSemantics(
+                  child: Semantics(
+                    label: 'Calculate',
+                    button: true,
+                    child: IconButton.filled(
+                      tooltip: 'Calculate',
+                      icon: const Icon(Icons.play_arrow_rounded),
+                      onPressed: _calculateResult,
+                    ),
+                  ),
+                ),
                 MenuAnchor(
                   menuChildren: headerActions.map((action) {
                     final button = action;
@@ -1734,7 +1733,6 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
                                 ),
                               ),
                               if (!_mobileKeypad || !showCalcButtons) ...[
-                                inlineCalcButton,
                                 inlineClearButton,
                                 MergeSemantics(
                                   child: Semantics(

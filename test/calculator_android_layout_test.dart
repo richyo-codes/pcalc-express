@@ -192,6 +192,22 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('phone header calculates with the programmer keypad open', (
+    tester,
+  ) async {
+    await _pumpCalculatorHarness(
+      tester,
+      surfaceSize: const Size(360, 640),
+      initialPanel: 1,
+    );
+    await tester.tap(find.byTooltip('Expand expression editor'));
+    await tester.enterText(find.byType(TextField), '6 * 7');
+    final calculate = find.widgetWithIcon(IconButton, Icons.play_arrow_rounded);
+    await tester.tap(calculate.hitTestable());
+    await tester.pumpAndSettle();
+    expect(find.text('42'), findsOneWidget);
+  });
+
   testWidgets('expanded editor calculates with Control Enter', (tester) async {
     await _pumpCalculatorHarness(tester, surfaceSize: const Size(900, 800));
     await tester.tap(find.byTooltip('Expand expression editor'));
