@@ -484,8 +484,9 @@ void main() {
     expect(programmerRow, lessThan(keyCenter('7').dy));
 
     final bottom = keyCenter('=').dy;
-    expect(keyCenter('SPACE').dy, bottom);
-    expect(keyCenter('=').dx, greaterThan(keyCenter('SPACE').dx));
+    expect(keyCenter('SPACE').dy, top);
+    expect(keyCenter('0').dy, bottom);
+    expect(keyCenter('=').dx, greaterThan(keyCenter('.').dx));
   });
 
   testWidgets(
@@ -517,6 +518,44 @@ void main() {
       );
       expect(tester.takeException(), isNull);
     },
+  testWidgets('Calculate stays at the bottom right across phone panels', (
+    tester,
+  ) async {
+    await _pumpCalculatorHarness(tester, surfaceSize: const Size(360, 640));
+    final equals = find.widgetWithText(FilledButton, '=').hitTestable();
+    final original = tester.getRect(equals);
+    final zero = tester.getRect(find.widgetWithText(FilledButton, '0'));
+    expect(original.width, closeTo(zero.width * 2 + 8, 1));
+    expect(original.height, greaterThanOrEqualTo(48));
+    await tester.tap(find.text('Programmer'));
+    await tester.pumpAndSettle();
+    await tester.drag(find.byType(PageView), const Offset(0, -300));
+    await tester.pumpAndSettle();
+    expect(tester.getRect(equals), original);
+    await tester.enterText(find.byType(TextField), '6 * 7');
+    await tester.tap(equals);
+    await tester.pumpAndSettle();
+    expect(find.text('42'), findsOneWidget);
+  });
+
+  testWidgets('tablet shows the numeric and programmer keys side by side', (
+    tester,
+  ) async {
+    await _pumpCalculatorHarness(tester, surfaceSize: const Size(1000, 700));
+    expect(find.byType(PageView), findsNothing);
+    final general = tester.getCenter(find.text('General'));
+    final programmer = tester.getCenter(find.text('Programmer'));
+    expect(programmer.dx, greaterThan(general.dx));
+    expect(
+      find.widgetWithText(FilledButton, '=').hitTestable(),
+      findsOneWidget,
+    );
+    expect(
+      find.widgetWithText(FilledButton, 'F').hitTestable(),
+      findsOneWidget,
+    );
+  });
+
   );
 
   testWidgets('short General keypad does not squeeze in a hex row', (
@@ -530,9 +569,18 @@ void main() {
       grid.rows.expand((row) => row).map((key) => key.displayText),
       isNot(contains('A')),
     );
-    await tester.drag(find.byType(GridView).first, const Offset(0, -400));
+    await tester.drag(
+      find.descendant(
+        of: find.byType(CalculatorButtonGrid).first,
+        matching: find.byType(ListView),
+      ),
+      const Offset(0, -400),
+    );
     await tester.pumpAndSettle();
-    expect(find.widgetWithText(FilledButton, 'SPACE'), findsOneWidget);
+    expect(
+      find.widgetWithText(FilledButton, '=').hitTestable(),
+      findsOneWidget,
+    );
     expect(tester.takeException(), isNull);
   });
 

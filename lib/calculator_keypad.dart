@@ -17,45 +17,6 @@ class CalcButtonConfig {
   }) : insertText = insertText ?? displayText;
 }
 
-class CalcPageIndicator extends StatelessWidget {
-  const CalcPageIndicator({
-    super.key,
-    required this.pageCount,
-    required this.currentPage,
-    this.onDotTapped,
-    this.activeColor = Colors.red,
-    this.inactiveColor = Colors.grey,
-  });
-
-  final int pageCount;
-  final int currentPage;
-  final ValueChanged<int>? onDotTapped;
-  final Color activeColor;
-  final Color inactiveColor;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: List.generate(
-        pageCount,
-        (index) => GestureDetector(
-          onTap: onDotTapped != null ? () => onDotTapped!(index) : null,
-          child: Container(
-            margin: const EdgeInsets.symmetric(horizontal: 4),
-            width: 10,
-            height: 10,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: currentPage == index ? activeColor : inactiveColor,
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 enum _CalcButtonRole {
   number,
   operator,
@@ -243,122 +204,52 @@ class CalculatorButtonGrid extends StatelessWidget {
   const CalculatorButtonGrid({
     super.key,
     required this.rows,
+    required this.columns,
     required this.onPressed,
     required this.compact,
     required this.desktop,
-    this.desktopButtonWidth = 88,
-    this.desktopButtonHeight = 68,
   });
 
   final List<List<CalcButtonConfig>> rows;
+  final int columns;
   final ValueChanged<CalcButtonConfig> onPressed;
   final bool compact;
   final bool desktop;
-  final double desktopButtonWidth;
-  final double desktopButtonHeight;
 
   @override
   Widget build(BuildContext context) {
-    final columnCount = rows.fold<int>(
-      0,
-      (max, row) => math.max(max, row.length),
-    );
-    final columns = columnCount == 0 ? 1 : columnCount;
-    final rowCount = rows.isEmpty ? 1 : rows.length;
-    final paddedRows = rows
-        .map<List<CalcButtonConfig?>>(
-          (row) => [
-            ...row,
-            ...List<CalcButtonConfig?>.filled(columnCount - row.length, null),
-          ],
-        )
-        .toList();
-
+    if (rows.isEmpty) return const SizedBox.shrink();
     return LayoutBuilder(
       builder: (context, constraints) {
-        const spacing = 8.0;
-        final width = constraints.maxWidth.isFinite
-            ? constraints.maxWidth
-            : columnCount * desktopButtonWidth;
-        final height = constraints.maxHeight.isFinite
-            ? constraints.maxHeight
-            : rows.length * desktopButtonHeight;
-        final cellWidth = (width - spacing * (columns - 1)) / columns;
-        final cellHeight = math.max(
-          44.0,
-          (height - spacing * (rowCount - 1)) / rowCount,
-        );
-        final fontSize = math.max(14.0, math.min(cellHeight * 0.35, 22.0));
-
-        Widget cell(
-          CalcButtonConfig? config,
-          double width,
-          double height,
-          double fontSize,
-        ) {
-          if (config == null) return SizedBox(width: width, height: height);
-          return CalculatorButton(
-            config: config,
-            onPressed: onPressed,
-            width: width,
-            height: height,
-            fontSize: fontSize,
-            showTooltip: desktop,
-          );
-        }
-
-        if (desktop && !compact) {
-          final panelWidth =
-              columns * desktopButtonWidth + math.max(0, columns - 1) * spacing;
-          return Align(
-            alignment: Alignment.centerLeft,
-            child: SizedBox(
-              width: panelWidth,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: List.generate(paddedRows.length, (rowIndex) {
-                  final row = paddedRows[rowIndex];
-                  return Padding(
-                    padding: EdgeInsets.only(
-                      bottom: rowIndex == paddedRows.length - 1 ? 0 : spacing,
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        for (var index = 0; index < row.length; index++) ...[
-                          if (index > 0) const SizedBox(width: spacing),
-                          cell(
-                            row[index],
-                            desktopButtonWidth,
-                            desktopButtonHeight,
-                            20,
-                          ),
-                        ],
-                      ],
-                    ),
-                  );
-                }),
-              ),
-            ),
-          );
-        }
-
-        final buttons = paddedRows.expand((row) => row).toList();
-        return GridView.builder(
-          itemCount: buttons.length,
-          shrinkWrap: true,
-          physics: cellHeight * rowCount + spacing * (rowCount - 1) > height
-              ? const ClampingScrollPhysics()
-              : const NeverScrollableScrollPhysics(),
+        const gap = 8.0;
+        final height =
+            ((constraints.maxHeight - gap * (rows.length - 1)) / rows.length)
+                .clamp(48.0, compact ? 76.0 : 62.0)
+                .toDouble();
+        return ListView.separated(
           padding: EdgeInsets.zero,
-          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: columns,
-            crossAxisSpacing: spacing,
-            mainAxisSpacing: spacing,
-            childAspectRatio: cellWidth / cellHeight,
-          ),
-          itemBuilder: (_, index) =>
-              cell(buttons[index], cellWidth, cellHeight, fontSize),
+          itemCount: rows.length,
+          separatorBuilder: (_, _) => const SizedBox(height: gap),
+          itemBuilder: (_, index) {
+            final row = rows[index];
+            final count = math.max(columns, row.length);
+            final width = (constraints.maxWidth - gap * (count - 1)) / count;
+            return Row(
+              children: [
+                for (var i = 0; i < row.length; i++) ...[
+                  if (i > 0) const SizedBox(width: gap),
+                  CalculatorButton(
+                    config: row[i],
+                    onPressed: onPressed,
+                    width: width,
+                    height: height,
+                    fontSize: math.min(22, height * .35),
+                    showTooltip: desktop,
+                  ),
+                ],
+              ],
+            );
+          },
         );
       },
     );
