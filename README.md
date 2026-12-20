@@ -1,10 +1,10 @@
 # PCalc Express
 
+**[Launch PCalc Express on GitHub Pages](https://richyo-codes.github.io/pcalc-express/)** · [Open in E-ink mode](https://richyo-codes.github.io/pcalc-express/?theme=eink)
+
 A programmer's calculator for C/C++ expressions. Cast values, shift bits, work
 with hex and binary, and see the result in four number formats at once.
-
-**[Open the calculator](https://richyo-codes.github.io/pcalc-express/)** — runs in
-your browser with WebAssembly. **[Try E-ink mode](https://richyo-codes.github.io/pcalc-express/?theme=eink)** for a high-contrast layout with reduced motion.
+The web version runs in your browser with WebAssembly.
 
 ## Notebook mode
 
