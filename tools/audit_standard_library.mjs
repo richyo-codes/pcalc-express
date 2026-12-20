@@ -6,7 +6,7 @@ const configUri = new URL('.dart_tool/package_config.json', root);
 const config = JSON.parse(await readFile(configUri, 'utf8'));
 const dependency = config.packages.find(p => p.name === 'dart_clang_constexpr');
 if (!dependency) throw new Error('Run flutter pub get before auditing.');
-const packageRoot = new URL(dependency.rootUri, configUri);
+const packageRoot = new URL(dependency.rootUri.endsWith('/') ? dependency.rootUri : dependency.rootUri + '/', configUri);
 const { initializeDartClangConstexpr } = await import(
   new URL('lib/dart_clang_constexpr_loader.js', packageRoot).href
 );

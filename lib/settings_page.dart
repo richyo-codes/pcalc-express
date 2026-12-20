@@ -147,6 +147,21 @@ class _SettingsDialogState extends State<SettingsDialog> {
     }
   }
 
+  Future<void> _applyClangTarget(ClangTarget target) async {
+    setState(() {
+      _backendBusy = true;
+      _backendError = null;
+    });
+    try {
+      await saveClangTarget(target);
+      setClangTarget(target);
+    } catch (error) {
+      _backendError = error.toString();
+    } finally {
+      if (mounted) setState(() => _backendBusy = false);
+    }
+  }
+
   void _setThemeMode(AppTheme mode) {
     setState(() {
       _themeMode = mode;
@@ -226,7 +241,7 @@ class _SettingsDialogState extends State<SettingsDialog> {
                     RadioListTile<AppTheme>(
                       title: const Text('E-ink'),
                       subtitle: const Text(
-                        'Black and white, outlined keys, reduced motion',
+                        'High contrast and reduced motion for e-book readers',
                       ),
                       value: AppTheme.eink,
                       groupValue: _themeMode,
@@ -338,6 +353,25 @@ class _SettingsDialogState extends State<SettingsDialog> {
                                     }
                                   },
                           ),
+                          if (backendInfo.kind == BackendKind.clangConstexpr) ...[
+                            const SizedBox(height: 12),
+                            SwitchListTile(
+                              contentPadding: EdgeInsets.zero,
+                              title: const Text('64-bit long and pointers'),
+                              subtitle: const Text('int stays 32-bit. double stays 64-bit.'),
+                              value: clangTarget.lp64,
+                              onChanged: _backendBusy ? null : (value) =>
+                                _applyClangTarget(clangTarget.withOptions(lp64: value)),
+                            ),
+                            SwitchListTile(
+                              contentPadding: EdgeInsets.zero,
+                              title: const Text('Big-endian'),
+                              subtitle: const Text('Change the byte order used by expressions and network conversions.'),
+                              value: clangTarget.bigEndian,
+                              onChanged: _backendBusy ? null : (value) =>
+                                _applyClangTarget(clangTarget.withOptions(bigEndian: value)),
+                            ),
+                          ],
                           const SizedBox(height: 8),
                           Text(
                             'Current backend: ${backendInfo.name}\n${backendInfo.description}',

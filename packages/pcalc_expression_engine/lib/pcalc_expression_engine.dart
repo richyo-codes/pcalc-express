@@ -1,3 +1,4 @@
+export 'src/clang_target.dart' show ClangTarget;
 export 'src/backend.dart'
     show
         BackendCapabilities,
@@ -10,6 +11,8 @@ export 'src/backend.dart'
         createExpressionSession,
         backendDebugLoggingEnabled,
         clangLanguage,
+        clangTarget,
+        setClangTarget,
         getLastErrorMessage,
         initializeTinyExpr,
         selectedBackendInfo,

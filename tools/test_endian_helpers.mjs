@@ -7,7 +7,7 @@ const prelude = source.match(/const endianHelperPrelude = r'''([\s\S]*?)''';/)[1
 const configUrl = new URL('.dart_tool/package_config.json', root);
 const config = JSON.parse(await readFile(configUrl, 'utf8'));
 const dependency = config.packages.find(p => p.name === 'dart_clang_constexpr');
-const packageRoot = new URL(dependency.rootUri, configUrl);
+const packageRoot = new URL(dependency.rootUri.endsWith('/') ? dependency.rootUri : dependency.rootUri + '/', configUrl);
 const { initializeDartClangConstexpr } = await import(new URL('lib/dart_clang_constexpr_loader.js', packageRoot));
 const engine = await initializeDartClangConstexpr();
 const cases = JSON.parse(await readFile(new URL('test/fixtures/endian_cases.json', root), 'utf8'));
@@ -27,3 +27,20 @@ for (const language of [8, 9, 10]) {
   }
 }
 console.log(`${checks} Wasm endian checks passed`);
+
+for (const flags of [0, 0x100, 0x200, 0x300]) {
+  const language = flags | 9;
+  for (const [expression, expected] of [
+    ['sizeof(long)', flags & 0x100 ? '8' : '4'],
+    ['sizeof(int)', '4'],
+    ['sizeof(double)', '8'],
+    ['htons(0x1234)', flags & 0x200 ? '4660' : '13330'],
+    ['htole16(0x1234)', flags & 0x200 ? '13330' : '4660'],
+    ['0x8000000000000001ULL', '9223372036854775809'],
+  ]) {
+    const result = engine.evaluate(language, `[] {\n${prelude}\nreturn (\n${expression}\n);\n}()`);
+    assert.equal(result.status, 0, result.errorMessage);
+    assert.equal(result.displayText, expected, expression);
+  }
+}
+console.log('All four expression models passed');

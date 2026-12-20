@@ -37,6 +37,7 @@ void main() async {
   setBackendPreference(backendPreference);
   setBackendDebugLoggingEnabled(backendDebugLoggingEnabled);
   setClangLanguage(clangLanguage);
+  setClangTarget(await loadClangTarget());
   try {
     await initializeTinyExpr();
   } catch (_) {

@@ -134,3 +134,19 @@ Future<void> saveBackendDebugLoggingEnabled(bool enabled) async {
   final prefs = await SharedPreferences.getInstance();
   await prefs.setBool(backendDebugLoggingKey, enabled);
 }
+
+Future<ClangTarget> loadClangTarget() async {
+  final prefs = await SharedPreferences.getInstance();
+  final name = prefs.getString('clangTarget');
+  return ClangTarget.values.firstWhere(
+    (target) => target.name == name,
+    orElse: () => ClangTarget.little32,
+  );
+}
+
+Future<void> saveClangTarget(ClangTarget target) async {
+  final prefs = await SharedPreferences.getInstance();
+  if (!await prefs.setString('clangTarget', target.name)) {
+    throw StateError('Could not save Clang target');
+  }
+}

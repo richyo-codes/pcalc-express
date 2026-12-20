@@ -1,13 +1,20 @@
 import 'package:dart_clang_constexpr/dart_clang_constexpr.dart' as clang;
 
 import 'backend.dart';
+import 'clang_target.dart';
 import 'backend_probe.dart';
+import 'clang_diagnostic.dart';
 import 'endian_helpers.dart';
 import 'bit_helpers.dart';
 
 final class ClangConstexprBackend implements ExpressionBackend {
-  ClangConstexprBackend({required this.capabilities, required this.language});
+  ClangConstexprBackend({
+    required this.capabilities,
+    required this.language,
+    required this.target,
+  });
 
+  final ClangTarget target;
   final BackendCapabilities capabilities;
   final clang.ClangExpressionLanguage language;
   String _lastError = '';
@@ -45,15 +52,20 @@ final class ClangConstexprBackend implements ExpressionBackend {
             '${bits ? bitHelperPrelude : ''}';
         input = '[] {\n$prelude\nreturn (\n$input\n);\n}()';
       }
-      final result = clang.evaluateClangExpression(input, language: language);
+      final result = clang.evaluateClangExpression(
+        input,
+        language: language,
+        lp64: target.lp64,
+        bigEndian: target.bigEndian,
+      );
       _lastError = '';
-      final integer = result.kind == clang.ClangValueKind.floating
+      final exact = result.kind == clang.ClangValueKind.floating
           ? null
-          : int.tryParse(result.displayText);
-      final numeric = result.floatingValue ?? integer?.toDouble();
+          : BigInt.tryParse(result.displayText);
+      final numeric = result.floatingValue ?? exact?.toDouble();
       if (numeric == null) {
         throw const clang.ClangEvaluationException(
-          'Integer result exceeds the current Dart result range.',
+          'Could not read the integer result.',
         );
       }
       return ExpressionEvaluationResult(
@@ -67,17 +79,18 @@ final class ClangConstexprBackend implements ExpressionBackend {
         },
         displayText: result.displayText,
         numericValue: numeric,
-        integerValue: integer,
+        exactInteger: exact,
+        integerValue: exact != null && exact.isValidInt ? exact.toInt() : null,
         bitWidth: result.bitWidth,
         isSigned: result.isSigned,
       );
     } on clang.ClangEvaluationException catch (error) {
-      _lastError = error.message;
+      _lastError = clangDiagnostic(input, error.message);
       return ExpressionEvaluationResult(
         backendKind: BackendKind.clangConstexpr,
         kind: ExpressionValueKind.error,
-        displayText: error.message,
-        errorMessage: error.message,
+        displayText: _lastError,
+        errorMessage: _lastError,
       );
     }
   }

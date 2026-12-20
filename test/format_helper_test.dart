@@ -20,6 +20,23 @@ void main() {
     expect(formatHexDisplay('01 23 45', groupDigits: 4), '01 2345');
     expect(formatHexDisplay('', showPrefix: true), '');
   });
+  test('64-bit signed and unsigned values keep all eight bytes', () {
+    expect(formatHexResult(-1, bitWidth: 64), 'FF FF FF FF FF FF FF FF');
+    expect(
+      formatIntegerBytes(
+        BigInt.parse('9223372036854775809'),
+        radix: 16,
+        bitWidth: 64,
+        isSigned: false,
+      ),
+      '80 00 00 00 00 00 00 01',
+    );
+    expect(
+      formatBinaryResult(-1, bitWidth: 64),
+      List.filled(8, '11111111').join(' '),
+    );
+  });
+
   group('formatHexResult', () {
     test('uses meaningful byte-aligned width for positive values', () {
       expect(formatHexResult(1, bitWidth: 64), '01');

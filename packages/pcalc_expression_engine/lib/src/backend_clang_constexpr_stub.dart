@@ -1,10 +1,16 @@
 import 'package:dart_clang_constexpr/dart_clang_constexpr.dart' as clang;
 
 import 'backend.dart';
+import 'clang_target.dart';
 
 final class ClangConstexprBackend implements ExpressionBackend {
-  ClangConstexprBackend({required this.capabilities, required this.language});
+  ClangConstexprBackend({
+    required this.capabilities,
+    required this.language,
+    required this.target,
+  });
 
+  final ClangTarget target;
   final BackendCapabilities capabilities;
   final clang.ClangExpressionLanguage language;
 

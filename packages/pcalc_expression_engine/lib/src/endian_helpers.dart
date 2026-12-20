@@ -1,7 +1,9 @@
 // Calculator extensions, not imported libc functions. The Clang backend uses a
-// fixed little-endian wasm32 expression target on every host platform.
+// selected expression target, independent of the machine running pcalc.
 // Bind names through C++ lexical scope; never rewrite calls or their arguments.
 const endianHelperPrelude = r'''
+struct PcalcBytes { uint8_t first, second; };
+constexpr bool pcalcLittle = __builtin_bit_cast(PcalcBytes, uint16_t(1)).first == 1;
 constexpr auto bswap16 = [](auto value) constexpr -> uint16_t {
   static_assert(__is_integral(decltype(value)), "endian helpers require an integer");
   uint16_t x = static_cast<uint16_t>(value);
@@ -19,26 +21,44 @@ constexpr auto bswap64 = [](auto value) constexpr -> uint64_t {
   for (int i = 0; i < 8; ++i) { result = (result << 8) | (x & 0xffu); x >>= 8; }
   return result;
 };
-constexpr auto htole16 = [](auto value) constexpr -> uint16_t {
+constexpr auto narrow16 = [](auto value) constexpr -> uint16_t {
   static_assert(__is_integral(decltype(value)), "endian helpers require an integer");
   return static_cast<uint16_t>(value);
 };
-constexpr auto htole32 = [](auto value) constexpr -> uint32_t {
+constexpr auto narrow32 = [](auto value) constexpr -> uint32_t {
   static_assert(__is_integral(decltype(value)), "endian helpers require an integer");
   return static_cast<uint32_t>(value);
 };
-constexpr auto htole64 = [](auto value) constexpr -> uint64_t {
+constexpr auto narrow64 = [](auto value) constexpr -> uint64_t {
   static_assert(__is_integral(decltype(value)), "endian helpers require an integer");
   return static_cast<uint64_t>(value);
 };
-constexpr auto htons = bswap16, ntohs = bswap16;
-constexpr auto htonl = bswap32, ntohl = bswap32;
-constexpr auto htobe16 = bswap16, be16toh = bswap16;
-constexpr auto htobe32 = bswap32, be32toh = bswap32;
-constexpr auto htobe64 = bswap64, be64toh = bswap64;
+constexpr auto htobe16 = [=](auto x) constexpr {
+  return pcalcLittle ? bswap16(x) : narrow16(x);
+};
+constexpr auto be16toh = htobe16;
+constexpr auto htole16 = [=](auto x) constexpr {
+  return !pcalcLittle ? bswap16(x) : narrow16(x);
+};
 constexpr auto le16toh = htole16;
+constexpr auto htobe32 = [=](auto x) constexpr {
+  return pcalcLittle ? bswap32(x) : narrow32(x);
+};
+constexpr auto be32toh = htobe32;
+constexpr auto htole32 = [=](auto x) constexpr {
+  return !pcalcLittle ? bswap32(x) : narrow32(x);
+};
 constexpr auto le32toh = htole32;
+constexpr auto htobe64 = [=](auto x) constexpr {
+  return pcalcLittle ? bswap64(x) : narrow64(x);
+};
+constexpr auto be64toh = htobe64;
+constexpr auto htole64 = [=](auto x) constexpr {
+  return !pcalcLittle ? bswap64(x) : narrow64(x);
+};
 constexpr auto le64toh = htole64;
+constexpr auto htons = htobe16, ntohs = htobe16;
+constexpr auto htonl = htobe32, ntohl = htobe32;
 ''';
 
 final _helperName = RegExp(

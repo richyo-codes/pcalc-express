@@ -3,6 +3,7 @@ import 'package:dart_clang_constexpr/dart_clang_constexpr.dart' as clang;
 import 'package:tinyexpr_plusplus_ffi/tinyexpr_plusplus_ffi.dart' as tinyexpr;
 
 import 'backend_cling.dart';
+import 'clang_target.dart';
 import 'backend_clang_constexpr.dart';
 import 'backend_probe.dart';
 import 'backend_repl.dart';
@@ -26,6 +27,7 @@ class ExpressionEvaluationResult {
     required this.displayText,
     this.numericValue,
     this.integerValue,
+    this.exactInteger,
     this.bitWidth,
     this.isSigned,
     this.errorMessage,
@@ -48,6 +50,9 @@ class ExpressionEvaluationResult {
   final String displayText;
   final double? numericValue;
   final int? integerValue;
+
+  /// Typed integer before conversion to a platform int or floating-point view.
+  final BigInt? exactInteger;
   final int? bitWidth;
   final bool? isSigned;
   final String? errorMessage;
@@ -169,15 +174,18 @@ final class _PureDartBackendPlaceholder implements ExpressionBackend {
 
 final class ExpressionSession {
   ExpressionSession({
+    ClangTarget clangTarget = ClangTarget.little32,
     BackendKind? preferredBackend,
     bool debugLoggingEnabled = false,
     clang.ClangExpressionLanguage clangLanguage =
         clang.ClangExpressionLanguage.cpp20,
-  }) : _preferredBackend = preferredBackend,
+  }) : _clangTarget = clangTarget,
+       _preferredBackend = preferredBackend,
        _debugLoggingEnabled = debugLoggingEnabled,
        _clangLanguage = clangLanguage;
 
   ExpressionBackend? _selectedBackend;
+  ClangTarget _clangTarget;
   BackendKind? _preferredBackend;
   bool _debugLoggingEnabled;
   clang.ClangExpressionLanguage _clangLanguage;
@@ -198,6 +206,7 @@ final class ExpressionSession {
       BackendKind.clangConstexpr => ClangConstexprBackend(
         capabilities: capabilities,
         language: _clangLanguage,
+        target: _clangTarget,
       ),
       BackendKind.clingRepl => RootFormulaBackend(
         capabilities: capabilities,
@@ -226,6 +235,7 @@ final class ExpressionSession {
       return ClangConstexprBackend(
         capabilities: capabilities,
         language: _clangLanguage,
+        target: _clangTarget,
       );
     }
     if (!capabilities.isWeb) {
@@ -274,6 +284,14 @@ final class ExpressionSession {
     _selectedBackend = null;
   }
 
+  ClangTarget get clangTarget => _clangTarget;
+
+  void setClangTarget(ClangTarget target) {
+    if (_clangTarget == target) return;
+    _clangTarget = target;
+    _selectedBackend = null;
+  }
+
   void reset() {
     _selectedBackend = null;
   }
@@ -282,6 +300,7 @@ final class ExpressionSession {
 final ExpressionSession _defaultSession = ExpressionSession();
 
 ExpressionSession createExpressionSession({
+  ClangTarget clangTarget = ClangTarget.little32,
   BackendKind? preferredBackend,
   bool debugLoggingEnabled = false,
   clang.ClangExpressionLanguage clangLanguage =
@@ -289,6 +308,7 @@ ExpressionSession createExpressionSession({
 }) {
   return ExpressionSession(
     preferredBackend: preferredBackend,
+    clangTarget: clangTarget,
     debugLoggingEnabled: debugLoggingEnabled,
     clangLanguage: clangLanguage,
   );
@@ -320,3 +340,8 @@ void setClangLanguage(clang.ClangExpressionLanguage language) =>
     _defaultSession.setClangLanguage(language);
 
 void resetExpressionSession() => _defaultSession.reset();
+
+ClangTarget get clangTarget => _defaultSession.clangTarget;
+
+void setClangTarget(ClangTarget target) =>
+    _defaultSession.setClangTarget(target);

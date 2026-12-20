@@ -1,7 +1,8 @@
 # Standard-library support tracker
 
-Last audited: 2026-09-21. Evaluator: `dart_clang_constexpr`, revision
-`483cd8144573cc3b0975c285ad2e34013191dee6`.
+The Wasm probes were rerun on 2026-12-19 against
+[`dart_clang_constexpr` at `053456b`](https://github.com/richyo-codes/clang-constexpr.dart/commit/053456b510add6e842db2238ea01962fcb4061a8).
+The separate libc++ prototype retains its original test revision.
 
 ## What “supported” means
 
@@ -64,17 +65,25 @@ socket functions and do not establish libc header support.
 | `htole16/32/64`, `le16/32/64toh` | Host/little-endian conversion |
 
 Here slash-separated widths denote separate function names, e.g. `be64toh`.
-Host always means the evaluator's fixed little-endian Wasm target, including
-native builds. Network order is big-endian. Inputs must be integral; they are
-converted modulo 2^width before conversion, and results retain unsigned width.
-Arguments are evaluated once. These names are lexically bound constexpr lambdas
-inside the expression wrapper, not textual call replacements or global symbols.
-Nested user lambdas can use `[&]` to access the surrounding helpers.
+Host order follows the selected Clang expression target on every platform.
+Network order is big-endian. Use **Settings → Advanced** to select
+long and pointer width and byte order independently.
 
-`htons(0x1234)` produces `0x3412`; `ntohl(htonl(0x12345678))` returns the input.
-The 64-bit helpers operate at full width inside Clang, but existing Dart result
-range/JavaScript integer-display limitations still apply to returned values.
-Use an in-expression comparison when inspecting values beyond the app's range.
+| Long and pointer width | Host byte order | Clang target | `htons(0x1234)` |
+| --- | --- | --- | --- |
+| 32-bit | Little (default) | wasm32 | `0x3412` |
+| 64-bit | Little | wasm64 | `0x3412` |
+| 32-bit | Big | SPARC | `0x1234` |
+| 64-bit | Big | SPARC V9 | `0x1234` |
+
+All four targets use 32-bit `int` and 64-bit `double`. An expression such as
+`1L << 40` requires a 64-bit `long`. Use `1ULL << 40` in either width.
+
+Helpers convert integral inputs modulo 2^width and retain the unsigned width.
+Each argument is evaluated once. Nested user lambdas can use `[&]` to access
+the surrounding helpers. `ntohl(htonl(0x12345678))` returns the original value
+in both byte orders. Decimal, hex and binary views preserve all 64 integer bits.
+The floating-point view converts to `double` and can round large integers.
 
 Verification: 28 shared cases in each of C++17/20/23 pass natively and through
 the shipped Wasm evaluator. Cases cover all names, widths/signs, round trips,
