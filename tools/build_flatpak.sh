@@ -83,7 +83,7 @@ if [[ "${CI:-}" == "true" || "${GITHUB_ACTIONS:-}" == "true" ]]; then
     FLATPAK_BUILDER_ARGS+=(--disable-sandbox)
   elif command -v podman >/dev/null 2>&1 || command -v docker >/dev/null 2>&1; then
     echo "flatpak-builder does not support --disable-sandbox; falling back to container build." >&2
-    exec "$ROOT_DIR/tools/build_flatpak_container.sh"
+    exec "$ROOT_DIR/tools/build_flatpak_container.sh" --out-dir "$OUT_DIR"
   else
     echo "flatpak-builder lacks --disable-sandbox and no container engine found." >&2
     echo "Install podman/docker, or upgrade flatpak-builder." >&2
