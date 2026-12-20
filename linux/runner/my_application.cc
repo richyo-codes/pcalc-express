@@ -2,6 +2,9 @@
 
 #include <flutter_linux/flutter_linux.h>
 #include <gdk/gdk.h>
+#if defined(FLUTTER_LINUX_GTK3) && defined(GDK_WINDOWING_WAYLAND)
+#include <gdk/gdkwayland.h>
+#endif
 #include <glib.h>
 
 #include "flutter/generated_plugin_registrant.h"
@@ -18,7 +21,17 @@ static FlMethodChannel *window_style_channel = nullptr;
 
 static void apply_window_decorations(GtkWindow *window,
                                      gboolean use_system_decorations) {
-  gtk_window_set_titlebar(window, nullptr);
+  GtkWidget *titlebar = nullptr;
+#if defined(FLUTTER_LINUX_GTK3) && defined(GDK_WINDOWING_WAYLAND)
+  // GTK 3.24.52 on COSMIC requests server decorations even with decorated
+  // set to FALSE. An empty titlebar lets Flutter own the client decorations.
+  // See https://github.com/wxWidgets/wxWidgets/pull/26359
+  if (!use_system_decorations &&
+      GDK_IS_WAYLAND_DISPLAY(gtk_widget_get_display(GTK_WIDGET(window)))) {
+    titlebar = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 0);
+  }
+#endif
+  gtk_window_set_titlebar(window, titlebar);
   gtk_window_set_decorated(window, use_system_decorations);
 }
 
