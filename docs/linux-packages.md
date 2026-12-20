@@ -30,7 +30,7 @@ GTK4, after configuring the custom Flutter SDK described in
 [Linux GTK3 / GTK4 runners](linux-gtk.md):
 
 ```sh
-bash tool/flutter_linux.sh gtk4 build --release
+bash tools/flutter_linux.sh gtk4 build --release
 PCALC_LINUX_BUNDLE="$PWD/build/linux-gtk4/x64/release/bundle" \
   tools/build_linux_packages.sh build/linux-gtk4/packages \
   "$(git describe --tags --always)" gtk4

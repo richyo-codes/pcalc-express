@@ -1,6 +1,6 @@
 # Flatpak builds
 
-The GTK3 Flatpak uses the Freedesktop 25.08 runtime. The GTK4 variant uses
+The GTK3 Flatpak uses the Freedesktop 26.08 runtime. The GTK4 variant uses
 GNOME 51, which provides GTK4, and ships on the `gtk4` Flatpak branch. Both
 variants retain the application ID `ca.richyoung.pcalcexpress`.
 

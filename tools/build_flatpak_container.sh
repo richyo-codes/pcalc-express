@@ -20,7 +20,7 @@ while (( $# )); do
   esac
 done
 case "$GTK_VARIANT" in
-  gtk3) RUNTIME=org.freedesktop; RUNTIME_VERSION=25.08; BRANCH=master; SUFFIX="" ;;
+  gtk3) RUNTIME=org.freedesktop; RUNTIME_VERSION=26.08; BRANCH=master; SUFFIX="" ;;
   gtk4) RUNTIME=org.gnome; RUNTIME_VERSION=51; BRANCH=gtk4; SUFFIX=.gtk4 ;;
   *) echo "Expected gtk3 or gtk4" >&2; exit 2 ;;
 esac
@@ -81,9 +81,15 @@ fi
     dbus-uuidgen --ensure=/etc/machine-id
     flatpak remote-add --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo
     flatpak remotes || true
-    flatpak --system install -y --noninteractive --no-related flathub \
-      $RUNTIME.Sdk/x86_64/$RUNTIME_VERSION \
-      $RUNTIME.Platform/x86_64/$RUNTIME_VERSION
+    for attempt in 1 2 3; do
+      if flatpak --system install -y --noninteractive --no-related flathub \
+          $RUNTIME.Sdk/x86_64/$RUNTIME_VERSION \
+          $RUNTIME.Platform/x86_64/$RUNTIME_VERSION; then
+        break
+      fi
+      if [[ \$attempt == 3 ]]; then exit 1; fi
+      sleep \$((attempt * 10))
+    done
 
     sed -E 's@path: ../build/linux(-gtk4)?/x64/release/bundle@path: /bundle@; s@path: \\.\$@path: /src/flatpak@; s@path: ../assets/icons@path: /src/assets/icons@; s@path: ../LICENSE@path: /src/LICENSE@' \
       '$CONTAINER_MANIFEST' > /tmp/pcalc-manifest.yml
