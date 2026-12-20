@@ -12,12 +12,12 @@ dependencies:
   dart_clang_constexpr:
     git:
       url: https://github.com/richyo-codes/clang-constexpr.dart.git
-      ref: 483cd8144573cc3b0975c285ad2e34013191dee6
+      ref: 053456b510add6e842db2238ea01962fcb4061a8
   tinyexpr_plusplus_ffi:
     git:
       url: https://github.com/richyo-codes/tinyexpr-plusplus-ffi.dart.git
       ref: dc249624c25226406b527a967144e5acf463d0e8
-  meta: ^1.16.0
+  meta: ^1.19.0
 
 dev_dependencies:
   flutter_lints: ^6.0.0
