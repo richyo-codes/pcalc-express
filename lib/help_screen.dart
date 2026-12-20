@@ -38,7 +38,15 @@ class HelpScreen extends StatelessWidget {
                   ),
                   const _HelpSection(
                     'Edit and calculate',
-                    'Press Enter or Calculate to evaluate. Ctrl+E focuses the expression. The arrow buttons move the cursor; keypad buttons insert at the cursor or replace selected text. DEL removes text and AC clears the expression. Bracket highlighting helps identify matching pairs and unbalanced brackets.',
+                    'Press Enter or tap = to evaluate. Ctrl+E focuses the expression. The arrow buttons move the cursor; keypad buttons insert at the cursor or replace selected text. DEL removes text and AC clears the expression. Bracket highlighting helps identify matching pairs and unbalanced brackets.',
+                  ),
+                  const _HelpSection(
+                    'Notebook',
+                    'Open Notebook from the menu to keep several expressions in one worksheet. Each cell runs independently. Shift+Enter runs a cell and advances. Ctrl+Enter or Command+Enter runs it in place. Use the cell menu to open an expression in the calculator. Cells last until you close the app or refresh the page.',
+                  ),
+                  const _HelpSection(
+                    'E-book readers',
+                    'Choose Settings → Theme → E-ink for black text on white, outlined keys and less motion. Tap General or Programmer to switch panels instantly. Turn off Use system keyboard in Settings to keep the calculator keypad in view.',
                   ),
                   const _HelpSection(
                     'Multiline expressions',
@@ -53,8 +61,12 @@ class HelpScreen extends StatelessWidget {
                     style: TextStyle(fontFamily: 'monospace', height: 1.8),
                   ),
                   const _HelpSection(
+                    'Integer widths',
+                    'In Settings → Advanced, enable 64-bit long and pointers to use 1L << 40. A plain 1 stays a 32-bit int in both modes. Use 1ULL << 40 for a 64-bit shift in either mode. Decimal, hex and binary preserve integer values. The floating-point view may round large integers.',
+                  ),
+                  const _HelpSection(
                     'Byte order (Clang C++17 or newer)',
-                    'Use htons/ntohs for 16-bit network conversions and htonl/ntohl for 32-bit. Network order is big-endian; host means the calculator’s fixed little-endian target, not your device. bswap16/32/64 reverse bytes. htobe16/32/64, be16/32/64toh, htole16/32/64, and le16/32/64toh provide explicit conversions. These calculator constexpr helpers accept integers, truncate to the named width, and return unsigned values. For example, htons(0x1234) gives 0x3412. Find them in the Endian operator group.',
+                    'Use htons/ntohs for 16-bit network conversions and htonl/ntohl for 32-bit. Network order is big-endian. Host order follows the selected Clang target and defaults to little-endian. bswap16/32/64 reverse bytes. htobe16/32/64, be16/32/64toh, htole16/32/64, and le16/32/64toh provide explicit conversions. These calculator constexpr helpers accept integers, truncate to the named width, and return unsigned values. htons(0x1234) gives 0x3412 on little-endian and 0x1234 on big-endian. Find them in the Endian operator group.',
                   ),
                   const _HelpSection(
                     'Read the results',
@@ -62,7 +74,7 @@ class HelpScreen extends StatelessWidget {
                   ),
                   const _HelpSection(
                     'Layout',
-                    'Open the application menu for Settings, theme switching, and keypad visibility. The keypad adapts to the available space, with general arithmetic and programmer operators.',
+                    'Use the keypad icon in the desktop title bar to show or hide the buttons. On narrow screens, use the application menu. The keypad adapts to the available space, with general arithmetic and programmer operators.',
                   ),
                   const _HelpSection(
                     'Choose your expression language',

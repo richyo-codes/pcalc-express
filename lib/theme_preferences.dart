@@ -47,35 +47,80 @@ class EinkTheme extends ThemeExtension<EinkTheme> {
   EinkTheme lerp(covariant EinkTheme? other, double t) => this;
 }
 
-ThemeData buildAppLightTheme() => ThemeData(
-  primarySwatch: appThemeColor,
-  colorScheme: ColorScheme.fromSwatch(primarySwatch: appThemeColor),
-  useMaterial3: true,
-  inputDecorationTheme: InputDecorationTheme(
-    border: OutlineInputBorder(
-      borderSide: BorderSide(color: Colors.grey.shade400),
-    ),
-    enabledBorder: OutlineInputBorder(
-      borderSide: BorderSide(color: Colors.grey.shade400),
-    ),
-  ),
+const _tooltipTheme = TooltipThemeData(
+  waitDuration: Duration(milliseconds: 850),
 );
 
-ThemeData buildAppDarkTheme() => ThemeData.dark().copyWith(
-  colorScheme: ColorScheme.fromSwatch(
-    primarySwatch: appThemeColor,
-    brightness: Brightness.dark,
-  ),
-  useMaterial3: true,
-  inputDecorationTheme: InputDecorationTheme(
-    border: OutlineInputBorder(
-      borderSide: BorderSide(color: Colors.grey.shade600),
+ThemeData buildAppLightTheme() => _calculatorTheme(Brightness.light);
+
+ThemeData buildAppDarkTheme() => _calculatorTheme(Brightness.dark);
+
+ThemeData _calculatorTheme(Brightness brightness) {
+  final dark = brightness == Brightness.dark;
+  final colors =
+      ColorScheme.fromSeed(
+        seedColor: const Color(0xFFAC2430),
+        brightness: brightness,
+      ).copyWith(
+        primary: dark ? const Color(0xFFFFA49C) : appThemeColor,
+        onPrimary: dark ? const Color(0xFF471015) : Colors.white,
+        surface: dark ? const Color(0xFF121519) : const Color(0xFFF5F6F8),
+        onSurface: dark ? const Color(0xFFF2F4F7) : const Color(0xFF191E27),
+        onSurfaceVariant: dark
+            ? const Color(0xFFB5BDC9)
+            : const Color(0xFF505B6A),
+        surfaceContainerLowest: dark ? const Color(0xFF1B2027) : Colors.white,
+        surfaceContainerLow: dark
+            ? const Color(0xFF20252D)
+            : const Color(0xFFEEF1F5),
+        surfaceContainer: dark
+            ? const Color(0xFF242A33)
+            : const Color(0xFFE7EBF1),
+        surfaceContainerHigh: dark
+            ? const Color(0xFF2A303A)
+            : const Color(0xFFE1E6ED),
+        surfaceContainerHighest: dark
+            ? const Color(0xFF323A46)
+            : const Color(0xFFD9E0E9),
+        outlineVariant: dark
+            ? const Color(0xFF414955)
+            : const Color(0xFFCCD3DC),
+      );
+  final outline = OutlineInputBorder(
+    borderRadius: BorderRadius.circular(12),
+    borderSide: BorderSide(color: colors.outlineVariant),
+  );
+  return ThemeData(
+    tooltipTheme: _tooltipTheme,
+    colorScheme: colors,
+    scaffoldBackgroundColor: colors.surface,
+    appBarTheme: AppBarTheme(
+      backgroundColor: colors.surface,
+      foregroundColor: colors.onSurface,
+      titleTextStyle: TextStyle(
+        color: colors.onSurface,
+        fontSize: 17,
+        fontWeight: FontWeight.w600,
+      ),
     ),
-    enabledBorder: OutlineInputBorder(
-      borderSide: BorderSide(color: Colors.grey.shade600),
+    inputDecorationTheme: InputDecorationTheme(
+      filled: true,
+      fillColor: colors.surfaceContainerLowest,
+      border: outline,
+      enabledBorder: outline,
+      focusedBorder: outline.copyWith(
+        borderSide: BorderSide(color: colors.primary, width: 1.5),
+      ),
     ),
-  ),
-);
+    dividerTheme: DividerThemeData(color: colors.outlineVariant, thickness: 1),
+    listTileTheme: ListTileThemeData(iconColor: colors.onSurfaceVariant),
+    dialogTheme: DialogThemeData(
+      backgroundColor: colors.surfaceContainerLowest,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+    ),
+    bottomSheetTheme: BottomSheetThemeData(backgroundColor: colors.surface),
+  );
+}
 
 ThemeData buildEinkTheme() {
   const colors = ColorScheme.light(
@@ -108,6 +153,7 @@ ThemeData buildEinkTheme() {
     surfaceTint: Colors.transparent,
   );
   return ThemeData(
+    tooltipTheme: _tooltipTheme,
     useMaterial3: true,
     colorScheme: colors,
     scaffoldBackgroundColor: Colors.white,

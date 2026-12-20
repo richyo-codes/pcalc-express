@@ -12,7 +12,6 @@ class ResultsPanel extends StatelessWidget {
     required this.hexadecimal,
     required this.binary,
     required this.floatingPoint,
-    required this.hasCalculationError,
     required this.selectedLabel,
     required this.onSelectedLabelChanged,
     required this.onDisplayModeChanged,
@@ -26,7 +25,6 @@ class ResultsPanel extends StatelessWidget {
   final String hexadecimal;
   final String binary;
   final String floatingPoint;
-  final bool hasCalculationError;
   final String selectedLabel;
   final ValueChanged<String> onSelectedLabelChanged;
   final ValueChanged<ResultDisplayMode> onDisplayModeChanged;
@@ -44,7 +42,6 @@ class ResultsPanel extends StatelessWidget {
             phoneLayout: phoneLayout,
             shortLabel: 'Dec',
             value: decimal,
-            isError: hasCalculationError,
             copied: copiedLabel == 'Decimal',
             onCopy: onCopy,
             labelAction: IconButton(
@@ -119,7 +116,6 @@ class ResultsPanel extends StatelessWidget {
           value: selectedValue,
           compact: true,
           phoneLayout: phoneLayout,
-          isError: hasCalculationError && selectedLabel == 'Dec',
           showLabel: false,
           copied: copiedLabel == selectedLabel,
           onCopy: onCopy,
@@ -136,7 +132,6 @@ class ResultField extends StatelessWidget {
     required this.value,
     required this.onCopy,
     this.compact = false,
-    this.isError = false,
     this.showLabel = true,
     this.copied = false,
     this.labelAction,
@@ -147,7 +142,6 @@ class ResultField extends StatelessWidget {
   final String label;
   final String value;
   final bool compact;
-  final bool isError;
   final bool showLabel;
   final bool copied;
   final Widget? labelAction;
@@ -160,10 +154,9 @@ class ResultField extends StatelessWidget {
     final colorScheme = Theme.of(context).colorScheme;
     final borderColor = isEinkTheme(context)
         ? Colors.black
-        : isError
-        ? colorScheme.error
-        : const Color(0xFF8A858D);
+        : colorScheme.outlineVariant;
     final border = OutlineInputBorder(
+      borderRadius: BorderRadius.circular(isEinkTheme(context) ? 4 : 10),
       borderSide: BorderSide(color: borderColor),
     );
     final enabled = value.isNotEmpty && value != 'Error';
@@ -171,9 +164,8 @@ class ResultField extends StatelessWidget {
       value,
       maxLines: 1,
       style: TextStyle(
-        fontSize: compact ? 14 : 16,
-        fontFeatures: phoneLayout ? const [FontFeature.tabularFigures()] : null,
-        color: isError ? colorScheme.error : null,
+        fontSize: compact ? 17 : 18,
+        fontFeatures: const [FontFeature.tabularFigures()],
       ),
     );
 
@@ -183,7 +175,7 @@ class ResultField extends StatelessWidget {
         children: [
           if (showLabel)
             SizedBox(
-              width: phoneLayout ? 60 : (compact ? 90 : 110),
+              width: phoneLayout ? 56 : (compact ? 90 : 132),
               child: Row(
                 children: [
                   Expanded(
@@ -192,7 +184,8 @@ class ResultField extends StatelessWidget {
                       semanticsLabel: phoneLayout ? label : null,
                       style: TextStyle(
                         fontSize: compact || phoneLayout ? 14 : 16,
-                        fontWeight: FontWeight.bold,
+                        fontWeight: FontWeight.w600,
+                        color: colorScheme.onSurfaceVariant,
                       ),
                     ),
                   ),

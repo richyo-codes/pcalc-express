@@ -1,5 +1,7 @@
+import 'dart:convert';
 import 'dart:ui' show PointerDeviceKind;
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -7,9 +9,14 @@ import 'package:pcalc_express/calculator.dart';
 import 'package:pcalc_express/calculator_keypad.dart';
 import 'package:pcalc_express/eink_device.dart';
 import 'package:pcalc_express/input_preferences.dart';
+import 'package:pcalc_express/result_display.dart';
 import 'package:pcalc_express/theme_preferences.dart';
 import 'package:pcalc_express/result_preferences.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+// Browser and native widget tests rasterize the same layout differently.
+String _keypadGolden(String filename) =>
+    kIsWeb ? 'goldens/web/$filename' : 'goldens/$filename';
 
 Future<void> _pumpCalculatorHarness(
   WidgetTester tester, {
@@ -17,6 +24,32 @@ Future<void> _pumpCalculatorHarness(
   int initialPanel = 0,
   bool eink = false,
 }) async {
+  if (kIsWeb) {
+    // Chrome widget tests don't serve the app's asset bundle. Give the
+    // fixed-size header icon a transparent pixel for layout comparisons.
+    tester.binding.defaultBinaryMessenger.setMockMessageHandler(
+      'flutter/assets',
+      (message) async {
+        final key = const StringCodec().decodeMessage(message);
+        if (key == 'AssetManifest.bin.json') {
+          final empty = const StandardMessageCodec().encodeMessage(
+            <String, Object>{},
+          )!;
+          return const JSONMessageCodec().encodeMessage(
+            base64Encode(Uint8List.sublistView(empty)),
+          );
+        }
+        if (key == 'assets/icons/app_icon.png') {
+          return ByteData.sublistView(
+            base64Decode(
+              'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNgYAAAAAMAASsJTYQAAAAASUVORK5CYII=',
+            ),
+          );
+        }
+        return null;
+      },
+    );
+  }
   // Keep browser viewport metrics native. Overriding physical size and DPR
   // independently can briefly produce invalid web view insets during resize.
   await tester.binding.setSurfaceSize(surfaceSize);
@@ -41,6 +74,52 @@ Future<void> _pumpCalculatorHarness(
 }
 
 void main() {
+  testWidgets('phone results retain copy, formatting and display controls', (
+    tester,
+  ) async {
+    final copied = <(String, String)>[];
+    var compact = false;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Align(
+            alignment: Alignment.topLeft,
+            child: SizedBox(
+              width: 328,
+              child: StatefulBuilder(
+                builder: (context, setState) => ResultsPanel(
+                  compact: compact,
+                  phoneLayout: true,
+                  decimal: '42',
+                  hexadecimal: '2A',
+                  binary: '00101010',
+                  floatingPoint: '42.0',
+                  selectedLabel: 'Dec',
+                  onSelectedLabelChanged: (_) {},
+                  onDisplayModeChanged: (mode) => setState(() {
+                    compact = mode == ResultDisplayMode.compact;
+                  }),
+                  onCopy: (label, value) => copied.add((label, value)),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('00101010'), findsOneWidget);
+    expect(find.byTooltip('Hexadecimal formatting'), findsOneWidget);
+    await tester.tap(find.byTooltip('Copy Hexadecimal result'));
+    expect(copied, [('Hexadecimal', '2A')]);
+    await tester.tap(find.byTooltip('Show one result unit'));
+    await tester.pumpAndSettle();
+    expect(find.text('00101010'), findsNothing);
+    await tester.tap(find.byTooltip('Show all result units'));
+    await tester.pumpAndSettle();
+    expect(find.text('00101010'), findsOneWidget);
+  });
+
   testWidgets(
     'inline formats update the current result without recalculation',
     (tester) async {
@@ -192,21 +271,22 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('phone header calculates with the programmer keypad open', (
-    tester,
-  ) async {
-    await _pumpCalculatorHarness(
-      tester,
-      surfaceSize: const Size(360, 640),
-      initialPanel: 1,
-    );
-    await tester.tap(find.byTooltip('Expand expression editor'));
-    await tester.enterText(find.byType(TextField), '6 * 7');
-    final calculate = find.widgetWithIcon(IconButton, Icons.play_arrow_rounded);
-    await tester.tap(calculate.hitTestable());
-    await tester.pumpAndSettle();
-    expect(find.text('42'), findsOneWidget);
-  });
+  testWidgets(
+    'expanded phone editor keeps the programmer equals key accessible',
+    (tester) async {
+      await _pumpCalculatorHarness(
+        tester,
+        surfaceSize: const Size(360, 640),
+        initialPanel: 1,
+      );
+      await tester.tap(find.byTooltip('Expand expression editor'));
+      await tester.enterText(find.byType(TextField), '6 * 7');
+      final calculate = find.widgetWithText(FilledButton, '=');
+      await tester.tap(calculate.hitTestable());
+      await tester.pumpAndSettle();
+      expect(find.text('42'), findsOneWidget);
+    },
+  );
 
   testWidgets('expanded editor calculates with Control Enter', (tester) async {
     await _pumpCalculatorHarness(tester, surfaceSize: const Size(900, 800));
@@ -397,6 +477,28 @@ void main() {
     }
   });
 
+  testWidgets('desktop keypad toggle keeps the expression intact', (
+    tester,
+  ) async {
+    await _pumpCalculatorHarness(tester, surfaceSize: const Size(620, 800));
+    final field = find.byType(TextField);
+    await tester.enterText(field, '0x2A');
+    await tester.tap(find.byTooltip('Hide calculator buttons'));
+    await tester.pumpAndSettle();
+    expect(find.byType(CalculatorButtonGrid), findsNothing);
+    expect(find.byIcon(Icons.play_arrow_rounded), findsNothing);
+    await tester.tap(find.widgetWithText(FilledButton, '='));
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<ResultsPanel>(find.byType(ResultsPanel)).decimal,
+      '42',
+    );
+    await tester.tap(find.byTooltip('Show calculator buttons'));
+    await tester.pumpAndSettle();
+    expect(find.byType(CalculatorButtonGrid), findsWidgets);
+    expect(tester.widget<TextField>(field).controller!.text, '0x2A');
+  }, skip: kIsWeb);
+
   testWidgets('keypad buttons append to the expression on desktop', (
     tester,
   ) async {
@@ -418,7 +520,7 @@ void main() {
 
     await expectLater(
       find.byType(CalculatorScreen),
-      matchesGoldenFile('goldens/calculator_phone_keypad.png'),
+      matchesGoldenFile(_keypadGolden('calculator_phone_keypad.png')),
     );
   });
 
@@ -463,6 +565,95 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets('errors stay with the expression until it changes', (
+    tester,
+  ) async {
+    await _pumpCalculatorHarness(tester, surfaceSize: const Size(393, 852));
+    final field = find.byType(TextField);
+    final equals = find.widgetWithText(FilledButton, '=');
+    await tester.enterText(field, '6 * 7');
+    await tester.tap(equals);
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<ResultsPanel>(find.byType(ResultsPanel)).decimal,
+      '42',
+    );
+    await tester.enterText(field, '1+!');
+    await tester.tap(equals);
+    await tester.pumpAndSettle();
+    final error = find.byIcon(Icons.error_outline);
+    expect(
+      tester.getTopLeft(error).dy,
+      greaterThan(tester.getBottomLeft(field).dy),
+    );
+    expect(
+      tester.getBottomLeft(error).dy,
+      lessThan(tester.getTopLeft(find.byType(ResultsPanel)).dy),
+    );
+    final results = tester.widget<ResultsPanel>(find.byType(ResultsPanel));
+    expect(results.decimal, isEmpty);
+    expect(results.hexadecimal, isEmpty);
+    expect(results.binary, isEmpty);
+    expect(results.floatingPoint, isEmpty);
+    await tester.tap(find.widgetWithText(FilledButton, '←'));
+    await tester.pump();
+    expect(error, findsOneWidget);
+    await tester.enterText(field, '1+2');
+    await tester.pump();
+    expect(error, findsNothing);
+    await tester.tap(equals);
+    await tester.pumpAndSettle();
+    expect(tester.widget<ResultsPanel>(find.byType(ResultsPanel)).decimal, '3');
+  });
+
+  testWidgets('Calculate matches the digit rows on tall phones', (
+    tester,
+  ) async {
+    await _pumpCalculatorHarness(tester, surfaceSize: const Size(393, 852));
+    final equals = tester.getRect(find.widgetWithText(FilledButton, '='));
+    final one = tester.getRect(find.widgetWithText(FilledButton, '1'));
+    expect(equals.height, closeTo(one.height, 0.1));
+    expect(equals.top - one.bottom, closeTo(8, 0.1));
+  });
+
+  testWidgets('Calculate stays at the bottom right across phone panels', (
+    tester,
+  ) async {
+    await _pumpCalculatorHarness(tester, surfaceSize: const Size(360, 640));
+    final equals = find.widgetWithText(FilledButton, '=').hitTestable();
+    final original = tester.getRect(equals);
+    final zero = tester.getRect(find.widgetWithText(FilledButton, '0'));
+    expect(original.width, closeTo(zero.width * 2 + 8, 1));
+    expect(original.height, greaterThanOrEqualTo(48));
+    await tester.tap(find.text('Programmer'));
+    await tester.pumpAndSettle();
+    await tester.drag(find.byType(PageView), const Offset(0, -300));
+    await tester.pumpAndSettle();
+    expect(tester.getRect(equals), original);
+    await tester.enterText(find.byType(TextField), '6 * 7');
+    await tester.tap(equals);
+    await tester.pumpAndSettle();
+    expect(find.text('42'), findsOneWidget);
+  });
+
+  testWidgets('tablet shows the numeric and programmer keys side by side', (
+    tester,
+  ) async {
+    await _pumpCalculatorHarness(tester, surfaceSize: const Size(1000, 700));
+    expect(find.byType(PageView), findsNothing);
+    final general = tester.getCenter(find.text('General'));
+    final programmer = tester.getCenter(find.text('Programmer'));
+    expect(programmer.dx, greaterThan(general.dx));
+    expect(
+      find.widgetWithText(FilledButton, '=').hitTestable(),
+      findsOneWidget,
+    );
+    expect(
+      find.widgetWithText(FilledButton, 'F').hitTestable(),
+      findsOneWidget,
+    );
+  });
 
   testWidgets('reader layout exposes editing and programmer rows', (
     tester,
@@ -518,44 +709,6 @@ void main() {
       );
       expect(tester.takeException(), isNull);
     },
-  testWidgets('Calculate stays at the bottom right across phone panels', (
-    tester,
-  ) async {
-    await _pumpCalculatorHarness(tester, surfaceSize: const Size(360, 640));
-    final equals = find.widgetWithText(FilledButton, '=').hitTestable();
-    final original = tester.getRect(equals);
-    final zero = tester.getRect(find.widgetWithText(FilledButton, '0'));
-    expect(original.width, closeTo(zero.width * 2 + 8, 1));
-    expect(original.height, greaterThanOrEqualTo(48));
-    await tester.tap(find.text('Programmer'));
-    await tester.pumpAndSettle();
-    await tester.drag(find.byType(PageView), const Offset(0, -300));
-    await tester.pumpAndSettle();
-    expect(tester.getRect(equals), original);
-    await tester.enterText(find.byType(TextField), '6 * 7');
-    await tester.tap(equals);
-    await tester.pumpAndSettle();
-    expect(find.text('42'), findsOneWidget);
-  });
-
-  testWidgets('tablet shows the numeric and programmer keys side by side', (
-    tester,
-  ) async {
-    await _pumpCalculatorHarness(tester, surfaceSize: const Size(1000, 700));
-    expect(find.byType(PageView), findsNothing);
-    final general = tester.getCenter(find.text('General'));
-    final programmer = tester.getCenter(find.text('Programmer'));
-    expect(programmer.dx, greaterThan(general.dx));
-    expect(
-      find.widgetWithText(FilledButton, '=').hitTestable(),
-      findsOneWidget,
-    );
-    expect(
-      find.widgetWithText(FilledButton, 'F').hitTestable(),
-      findsOneWidget,
-    );
-  });
-
   );
 
   testWidgets('short General keypad does not squeeze in a hex row', (
@@ -601,7 +754,7 @@ void main() {
 
     await expectLater(
       find.byType(CalculatorScreen),
-      matchesGoldenFile('goldens/calculator_short_phone_keypad.png'),
+      matchesGoldenFile(_keypadGolden('calculator_short_phone_keypad.png')),
     );
   });
 
@@ -614,7 +767,9 @@ void main() {
 
     await expectLater(
       find.byType(CalculatorScreen),
-      matchesGoldenFile('goldens/calculator_phone_programmer_keypad.png'),
+      matchesGoldenFile(
+        _keypadGolden('calculator_phone_programmer_keypad.png'),
+      ),
     );
   });
 }

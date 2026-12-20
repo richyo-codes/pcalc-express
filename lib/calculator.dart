@@ -30,6 +30,9 @@ import 'licenses_screen.dart';
 
 import 'package:pcalc_express/format_helper.dart';
 
+part 'notebook.dart';
+part 'expression_keypad.dart';
+
 final Uri _sourceCodeUri = Uri.parse(
   'https://github.com/richyo-codes/pcalc-express',
 );
@@ -254,6 +257,29 @@ class CalculatorScreen extends StatefulWidget {
 }
 
 class _CalculatorScreenState extends State<CalculatorScreen> {
+  final _notebook = _Notebook();
+
+  Future<void> _openNotebook() async {
+    if (_notebook.cells.isEmpty) _notebook.add(_controller.text);
+    final expression = await Navigator.of(context).push<String>(
+      PageRouteBuilder(
+        transitionDuration: Duration.zero,
+        reverseTransitionDuration: Duration.zero,
+        pageBuilder: (_, _, _) =>
+            ScaffoldMessenger(child: _NotebookScreen(notebook: _notebook)),
+      ),
+    );
+    if (!mounted) return;
+    if (expression != null) {
+      _controller.value = TextEditingValue(
+        text: expression,
+        selection: TextSelection.collapsed(offset: expression.length),
+      );
+      _calculateResult();
+    }
+    _focusExpression();
+  }
+
   void _showAddVariableDialog() {
     final nameController = TextEditingController();
     final valueController = TextEditingController();
@@ -333,7 +359,7 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
     });
   }
 
-  bool hasCalculationError = false;
+  ({String input, String message})? _calculationError;
   List<HistoryEntry> history = [];
   bool showCalcButtons = false;
   bool _expressionExpanded = false;
@@ -341,9 +367,6 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
   String? _copiedResultLabel;
   String _selectedResultLabel = "Dec";
   ResultDisplayMode _resultDisplayMode = ResultDisplayMode.adaptive;
-
-  late int _currentPanel;
-  late final PageController _pageController;
 
   @override
   void initState() {
@@ -358,9 +381,6 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
     floatPrecisionNotifier.addListener(_refreshFloatPrecision);
     hexGroupDigitsNotifier.addListener(_refreshFloatPrecision);
     hexPrefixNotifier.addListener(_refreshFloatPrecision);
-
-    _currentPanel = widget.initialPanel;
-    _pageController = PageController(initialPage: widget.initialPanel);
 
     // Determine if calculator buttons should be shown
     if (isAndroid || isIOS || kIsWeb) {
@@ -381,9 +401,9 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
     hexGroupDigitsNotifier.removeListener(_refreshFloatPrecision);
     hexPrefixNotifier.removeListener(_refreshFloatPrecision);
     _controller.removeListener(_updateBracketAnalysis);
+    _notebook.dispose();
     _controller.dispose();
     _focusNode.dispose(); // Dispose of the focus node
-    _pageController.dispose();
     super.dispose();
   }
 
@@ -412,6 +432,9 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
     if (mounted) {
       setState(() {
         _bracketAnalysis = analysis;
+        if (_calculationError?.input != _controller.text) {
+          _calculationError = null;
+        }
       });
     }
   }
@@ -431,6 +454,18 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
     _focusNode.requestFocus();
   }
 
+  void _showCalculationError(String input, String message) {
+    setState(() {
+      _calculationError = (
+        input: input,
+        message: message.trim().isEmpty ? 'Invalid expression' : message.trim(),
+      );
+      _containerResult = null;
+      _lastNumericResult = null;
+      decimalResult = _rawHexResult = binaryResult = floatResult = '';
+    });
+  }
+
   void _calculateResult() {
     String input = _controller.text;
 
@@ -442,7 +477,7 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
       if (!result.isError && result.container != null) {
         setState(() {
           _containerResult = result.container;
-          hasCalculationError = false;
+          _calculationError = null;
           decimalResult = result.displayText;
           _rawHexResult = binaryResult = floatResult = '';
           _lastNumericResult = null;
@@ -456,30 +491,28 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
             result.errorMessage?.trim() ?? getLastErrorMessage().trim();
         final displayError = errMsg.isEmpty ? result.displayText : errMsg;
 
-        setState(() {
-          hasCalculationError = true;
-          decimalResult = displayError;
-          _rawHexResult = "";
-          binaryResult = "";
-          floatResult = "";
-        });
+        _showCalculationError(input, displayError);
         return;
       }
 
       final numericValue = result.numericValue!;
-      final integerValue = result.integerValue ?? numericValue.truncate();
+      final integerValue =
+          result.exactInteger ??
+          BigInt.from(result.integerValue ?? numericValue.truncate());
       final bitWidth = result.bitWidth ?? 32;
 
       setState(() {
-        hasCalculationError = false;
+        _calculationError = null;
         decimalResult = integerValue.toString();
-        _rawHexResult = formatHexResult(
+        _rawHexResult = formatIntegerBytes(
           integerValue,
+          radix: 16,
           bitWidth: bitWidth,
           isSigned: result.isSigned ?? true,
         );
-        binaryResult = formatBinaryResult(
+        binaryResult = formatIntegerBytes(
           integerValue,
+          radix: 2,
           bitWidth: bitWidth,
           isSigned: result.isSigned ?? true,
         );
@@ -501,15 +534,7 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
         }
       });
     } catch (e) {
-      _containerResult = null;
-      final displayError = e.toString();
-      setState(() {
-        hasCalculationError = true;
-        decimalResult = displayError;
-        _rawHexResult = "";
-        binaryResult = "";
-        floatResult = "";
-      });
+      _showCalculationError(input, e.toString());
     }
 
     _focusNode.requestFocus();
@@ -517,462 +542,6 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
 
   // Panels of calculator buttons
   bool get _mobileKeypad => MediaQuery.sizeOf(context).width < 600;
-
-  static const _spaceKey = CalcButtonConfig(
-    displayText: 'SPACE',
-    insertText: ' ',
-    tooltip: 'Insert space',
-  );
-
-  List<List<CalcButtonConfig>> _generalPanelForWidth(double width) {
-    if (width >= 480) {
-      return [
-        const [
-          CalcButtonConfig(
-            displayText: 'AC',
-            tooltip: 'Clear the entire expression',
-          ),
-          CalcButtonConfig(
-            displayText: '(',
-            tooltip: 'Insert opening parenthesis',
-          ),
-          CalcButtonConfig(
-            displayText: ')',
-            tooltip: 'Insert closing parenthesis',
-          ),
-          CalcButtonConfig(displayText: '←', tooltip: 'Move cursor left'),
-          CalcButtonConfig(displayText: '→', tooltip: 'Move cursor right'),
-          _spaceKey,
-          CalcButtonConfig(
-            displayText: 'DEL',
-            tooltip: 'Delete the previous character',
-          ),
-        ],
-        [
-          const CalcButtonConfig(
-            displayText: '0x',
-            tooltip: 'Hexadecimal prefix',
-          ),
-          const CalcButtonConfig(displayText: '0b', tooltip: 'Binary prefix'),
-          const CalcButtonConfig(displayText: '<<', tooltip: 'Shift left'),
-          const CalcButtonConfig(displayText: '>>', tooltip: 'Shift right'),
-          const CalcButtonConfig(displayText: '&', tooltip: 'Bitwise AND'),
-          CalcButtonConfig(
-            displayText: 'More ▾',
-            tooltip: 'Numbers and operators',
-            onPressed: (_) => _showOperatorPicker(),
-          ),
-        ],
-        const [
-          CalcButtonConfig(displayText: '7'),
-          CalcButtonConfig(displayText: '8'),
-          CalcButtonConfig(displayText: '9'),
-          CalcButtonConfig(displayText: '/'),
-          CalcButtonConfig(displayText: '|', tooltip: 'Bitwise OR'),
-          CalcButtonConfig(displayText: '^', tooltip: 'Bitwise XOR'),
-        ],
-        const [
-          CalcButtonConfig(displayText: '4'),
-          CalcButtonConfig(displayText: '5'),
-          CalcButtonConfig(displayText: '6'),
-          CalcButtonConfig(displayText: '*'),
-          CalcButtonConfig(displayText: '~', tooltip: 'Bitwise NOT'),
-          CalcButtonConfig(displayText: '%', tooltip: 'Remainder'),
-        ],
-        const [
-          CalcButtonConfig(displayText: '1'),
-          CalcButtonConfig(displayText: '2'),
-          CalcButtonConfig(displayText: '3'),
-          CalcButtonConfig(displayText: '-'),
-          CalcButtonConfig(displayText: '+'),
-          CalcButtonConfig(displayText: '0o', tooltip: 'Octal prefix'),
-        ],
-      ];
-    }
-
-    return [
-      const [
-        CalcButtonConfig(
-          displayText: 'AC',
-          tooltip: 'Clear the entire expression',
-        ),
-        CalcButtonConfig(displayText: '←', tooltip: 'Move cursor left'),
-        CalcButtonConfig(displayText: '→', tooltip: 'Move cursor right'),
-        _spaceKey,
-        CalcButtonConfig(
-          displayText: 'DEL',
-          tooltip: 'Delete the previous character',
-        ),
-      ],
-      [
-        const CalcButtonConfig(
-          displayText: '(',
-          tooltip: 'Insert opening parenthesis',
-        ),
-        const CalcButtonConfig(
-          displayText: ')',
-          tooltip: 'Insert closing parenthesis',
-        ),
-        CalcButtonConfig(
-          displayText: 'More ▾',
-          tooltip: 'Numbers and operators',
-          onPressed: (_) => _showOperatorPicker(),
-        ),
-        const CalcButtonConfig(displayText: '/', tooltip: 'Divide'),
-      ],
-      const [
-        CalcButtonConfig(displayText: '7'),
-        CalcButtonConfig(displayText: '8'),
-        CalcButtonConfig(displayText: '9'),
-        CalcButtonConfig(displayText: '*'),
-      ],
-      const [
-        CalcButtonConfig(displayText: '4'),
-        CalcButtonConfig(displayText: '5'),
-        CalcButtonConfig(displayText: '6'),
-        CalcButtonConfig(displayText: '-'),
-      ],
-      const [
-        CalcButtonConfig(displayText: '1'),
-        CalcButtonConfig(displayText: '2'),
-        CalcButtonConfig(displayText: '3'),
-        CalcButtonConfig(displayText: '+'),
-      ],
-    ];
-  }
-
-  List<CalcButtonConfig> get _bitwiseOperators => const [
-    CalcButtonConfig(displayText: '&', tooltip: 'Bitwise AND'),
-    CalcButtonConfig(displayText: '|', tooltip: 'Bitwise OR'),
-    CalcButtonConfig(displayText: '^', tooltip: 'Bitwise XOR'),
-    CalcButtonConfig(displayText: '~', tooltip: 'Bitwise NOT'),
-  ];
-
-  List<CalcButtonConfig> get _logicalOperators => const [
-    CalcButtonConfig(displayText: '&&', tooltip: 'Logical AND'),
-    CalcButtonConfig(displayText: '||', tooltip: 'Logical OR'),
-    CalcButtonConfig(displayText: '!', tooltip: 'Logical NOT'),
-    CalcButtonConfig(displayText: '!=', tooltip: 'Not equal comparison'),
-  ];
-
-  List<CalcButtonConfig> get _hexDigitButtons => const [
-    CalcButtonConfig(displayText: 'A', tooltip: 'Hexadecimal digit A'),
-    CalcButtonConfig(displayText: 'B', tooltip: 'Hexadecimal digit B'),
-    CalcButtonConfig(displayText: 'C', tooltip: 'Hexadecimal digit C'),
-    CalcButtonConfig(displayText: 'D', tooltip: 'Hexadecimal digit D'),
-    CalcButtonConfig(displayText: 'E', tooltip: 'Hexadecimal digit E'),
-    CalcButtonConfig(displayText: 'F', tooltip: 'Hexadecimal digit F'),
-  ];
-
-  List<CalcButtonConfig> get _prefixButtons => const [
-    CalcButtonConfig(displayText: '0x', tooltip: 'Hexadecimal prefix'),
-    CalcButtonConfig(displayText: '0b', tooltip: 'Binary prefix'),
-    CalcButtonConfig(displayText: '0o', tooltip: 'Octal prefix'),
-  ];
-
-  List<List<CalcButtonConfig>> _compactProgrammerPanel() {
-    return [
-      [..._hexDigitButtons.take(4)],
-      [..._hexDigitButtons.skip(4), ..._prefixButtons.take(2)],
-      [
-        ..._prefixButtons.skip(2),
-        const CalcButtonConfig(
-          displayText: 'ANS',
-          tooltip: 'Reuse the previous answer',
-        ),
-        ..._bitwiseOperators.take(2),
-      ],
-      [..._bitwiseOperators.skip(2)],
-      [
-        const CalcButtonConfig(displayText: '<<', tooltip: 'Shift left'),
-        const CalcButtonConfig(displayText: '>>', tooltip: 'Shift right'),
-        const CalcButtonConfig(displayText: 'MOD', tooltip: 'Modulo operation'),
-        const CalcButtonConfig(
-          displayText: '%',
-          tooltip: 'Percentage operator',
-        ),
-      ],
-      [
-        const CalcButtonConfig(displayText: 'POW', tooltip: 'Power function'),
-        const CalcButtonConfig(displayText: '&&', tooltip: 'Logical AND'),
-        const CalcButtonConfig(displayText: '||', tooltip: 'Logical OR'),
-        const CalcButtonConfig(
-          displayText: '!=',
-          tooltip: 'Not equal comparison',
-        ),
-      ],
-    ];
-  }
-
-  List<List<CalcButtonConfig>> get _wideProgrammerRows => [
-    _hexDigitButtons,
-    [
-      ..._prefixButtons,
-      const CalcButtonConfig(
-        displayText: 'ANS',
-        tooltip: 'Reuse the previous answer',
-      ),
-    ],
-    [
-      ..._bitwiseOperators,
-      const CalcButtonConfig(displayText: '<<', tooltip: 'Shift left'),
-      const CalcButtonConfig(displayText: '>>', tooltip: 'Shift right'),
-    ],
-    _logicalOperators,
-    const [
-      CalcButtonConfig(displayText: 'MOD', tooltip: 'Modulo operation'),
-      CalcButtonConfig(displayText: '%', tooltip: 'Percentage operator'),
-      CalcButtonConfig(displayText: 'POW', tooltip: 'Power function'),
-    ],
-  ];
-
-  // Page names for selector
-  final List<String> pageNames = ['General', 'Programmer'];
-
-  // Widget for page selector buttons
-  Widget buildPageSelector() {
-    final colors = Theme.of(context).colorScheme;
-    final isDark = colors.brightness == Brightness.dark;
-    final eink = usesEinkBehavior(context);
-    final inactiveBackground = eink
-        ? Colors.white
-        : isDark
-        ? const Color(0xFF3F3F3F)
-        : const Color(0xFFE9E6EC);
-    final inactiveForeground = eink
-        ? Colors.black
-        : isDark
-        ? Colors.white
-        : const Color(0xFF27232B);
-    final inactiveBorder = eink ? Colors.black : const Color(0xFF8A858D);
-    final selectorButtons = <Widget>[];
-    for (var index = 0; index < pageNames.length; index++) {
-      if (index > 0) {
-        selectorButtons.add(const SizedBox(width: 8));
-      }
-      final isSelected = _currentPanel == index;
-      selectorButtons.add(
-        Expanded(
-          child: FilledButton(
-            style: FilledButton.styleFrom(
-              backgroundColor: isSelected ? colors.primary : inactiveBackground,
-              foregroundColor: isSelected
-                  ? colors.onPrimary
-                  : inactiveForeground,
-              elevation: eink
-                  ? 0
-                  : isSelected
-                  ? 2
-                  : 0,
-              minimumSize: const Size.fromHeight(40),
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              textStyle: TextStyle(
-                fontWeight: isSelected ? FontWeight.w700 : FontWeight.w600,
-                letterSpacing: 0.1,
-              ),
-              animationDuration: eink
-                  ? Duration.zero
-                  : const Duration(milliseconds: 110),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(10),
-                side: BorderSide(
-                  color: isSelected ? colors.primary : inactiveBorder,
-                ),
-              ),
-            ),
-            onPressed: () {
-              if (eink) {
-                _pageController.jumpToPage(index);
-                return;
-              }
-              _pageController.animateToPage(
-                index,
-                duration: Duration(milliseconds: 300),
-                curve: Curves.ease,
-              );
-            },
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  if (isSelected) ...[
-                    const Icon(Icons.check, size: 17),
-                    const SizedBox(width: 6),
-                  ],
-                  Text(pageNames[index]),
-                ],
-              ),
-            ),
-          ),
-        ),
-      );
-    }
-
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: selectorButtons,
-    );
-  }
-
-  Widget buildCalcButtonsPageView(double width) {
-    final general = _generalPanelForWidth(width);
-    final buttonPanels = [
-      general,
-      [_generalPanelForWidth(376).first, ..._compactProgrammerPanel()],
-    ];
-    return Column(
-      children: [
-        buildPageSelector(),
-        const SizedBox(height: 8),
-        Expanded(
-          child: PageView.builder(
-            physics: usesEinkBehavior(context)
-                ? const NeverScrollableScrollPhysics()
-                : null,
-            controller: _pageController,
-            itemCount: buttonPanels.length,
-            onPageChanged: (index) {
-              setState(() {
-                _currentPanel = index;
-              });
-            },
-            itemBuilder: (context, index) {
-              return buildCalcButtonsPanel(
-                buttonPanels[index],
-                isCompactLayout: true,
-                includeHexDigits: index == 0,
-              );
-            },
-          ),
-        ),
-        const SizedBox(height: 8),
-        _buildKeypadFooter(programmer: _currentPanel == 1),
-      ],
-    );
-  }
-
-  Widget _buildKeypadFooter({bool programmer = false}) {
-    final keys = [
-      CalcButtonConfig(displayText: programmer ? '(' : '0'),
-      CalcButtonConfig(displayText: programmer ? ')' : '.'),
-      const CalcButtonConfig(displayText: '=', tooltip: 'Calculate'),
-    ];
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final unit = (constraints.maxWidth - 24) / 4;
-        return Row(
-          children: [
-            for (var i = 0; i < keys.length; i++) ...[
-              if (i > 0) const SizedBox(width: 8),
-              buildStandaloneCalcButton(
-                keys[i],
-                width: i == 2 ? unit * 2 + 8 : unit,
-                height: 48,
-                fontSize: 22,
-              ),
-            ],
-          ],
-        );
-      },
-    );
-  }
-
-  Widget buildWideCalcButtonsBoard() {
-    final heading = Theme.of(context).textTheme.labelLarge;
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        SizedBox(
-          width: 376,
-          child: Column(
-            children: [
-              Align(
-                alignment: Alignment.centerLeft,
-                child: Text('General', style: heading),
-              ),
-              const SizedBox(height: 8),
-              Expanded(
-                child: buildCalcButtonsPanel(
-                  _generalPanelForWidth(376),
-                  isCompactLayout: false,
-                ),
-              ),
-              const SizedBox(height: 8),
-              _buildKeypadFooter(),
-            ],
-          ),
-        ),
-        const SizedBox(width: 20),
-        Expanded(
-          child: SingleChildScrollView(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('Programmer', style: heading),
-                const SizedBox(height: 8),
-                for (final row in _wideProgrammerRows)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 8),
-                    child: Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: [
-                        for (final key in row)
-                          buildStandaloneCalcButton(
-                            key,
-                            width: 52,
-                            height: 48,
-                            fontSize: 17,
-                          ),
-                      ],
-                    ),
-                  ),
-              ],
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
-  void _showOperatorPicker() {
-    showOperatorPalette(
-      context: context,
-      groups: <String, List<CalcButtonConfig>>{
-        'Numbers': [
-          ..._prefixButtons,
-          ..._hexDigitButtons,
-          const CalcButtonConfig(
-            displayText: 'ANS',
-            tooltip: 'Reuse the previous answer',
-          ),
-        ],
-        'Bitwise': [
-          ..._bitwiseOperators,
-          const CalcButtonConfig(displayText: '<<', tooltip: 'Shift left'),
-          const CalcButtonConfig(displayText: '>>', tooltip: 'Shift right'),
-        ],
-        'Logic': _logicalOperators,
-        if (selectedBackendInfo().kind == BackendKind.clangConstexpr &&
-            const [
-              ClangExpressionLanguage.cpp,
-              ClangExpressionLanguage.cpp17,
-              ClangExpressionLanguage.cpp20,
-              ClangExpressionLanguage.cpp23,
-            ].contains(clangLanguage))
-          'Endian': endianButtons,
-        'Math': const [
-          CalcButtonConfig(displayText: '%', tooltip: 'Remainder'),
-          CalcButtonConfig(displayText: '(', tooltip: 'Opening parenthesis'),
-          CalcButtonConfig(displayText: ')', tooltip: 'Closing parenthesis'),
-          CalcButtonConfig(displayText: ',', tooltip: 'Separate arguments'),
-        ],
-      },
-      onSelected: _handleCalcButtonTap,
-    );
-  }
 
   void _reuseHistoryEntry(HistoryEntry entry) {
     _controller.text = entry.expression;
@@ -1099,148 +668,21 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
     );
   }
 
-  void _moveCursor(int delta) {
-    final text = _controller.text;
-    final selection = _controller.selection;
-    final baseOffset = selection.baseOffset == -1
-        ? text.length
-        : selection.baseOffset;
-    final extentOffset = selection.extentOffset == -1
-        ? text.length
-        : selection.extentOffset;
-    final newOffset = (delta.isNegative ? extentOffset : baseOffset) + delta;
-    final clamped = newOffset.clamp(0, text.length);
-    _controller.selection = TextSelection.collapsed(offset: clamped);
-    _focusNode.requestFocus();
-  }
+  void _moveCursor(int delta) =>
+      _KeypadInput(_controller, _focusNode).moveCursor(delta);
 
-  void _handleCalcButtonTap(CalcButtonConfig button) {
-    final label = button.displayText;
-    if (label == '←') {
-      _moveCursor(-1);
-      return;
-    }
-    if (label == '→') {
-      _moveCursor(1);
-      return;
-    }
-    if (label == '=' || label == 'ANS') {
-      _calculateResult();
-      return;
-    }
-
-    if (label == 'AC') {
-      _controller.clear();
-      _focusNode.requestFocus();
-      return;
-    }
-
-    if (label == 'DEL' || label == '<' || label == '⌫') {
-      if (_controller.text.isEmpty) {
-        return;
-      }
-      final text = _controller.text;
-      final selection = _controller.selection;
-      if (selection.start != selection.end) {
-        final newText = text.replaceRange(selection.start, selection.end, '');
-        _controller.text = newText;
-        _controller.selection = TextSelection.collapsed(
-          offset: selection.start,
-        );
-      } else if (selection.start > 0) {
-        final newText = text.replaceRange(
-          selection.start - 1,
-          selection.start,
-          '',
-        );
-        _controller.text = newText;
-        _controller.selection = TextSelection.collapsed(
-          offset: selection.start - 1,
-        );
-      }
-      _focusNode.requestFocus();
-      return;
-    }
-
-    final value = _controller.value;
-    final text = value.text;
-    final selection = value.selection;
-    final start = selection.isValid
-        ? selection.start.clamp(0, text.length)
-        : text.length;
-    final end = selection.isValid
-        ? selection.end.clamp(start, text.length)
-        : start;
-    final newText = text.replaceRange(start, end, button.insertText);
-    final cursorOffset = start + button.insertText.length;
-
-    _controller.value = TextEditingValue(
-      text: newText,
-      selection: TextSelection.collapsed(offset: cursorOffset),
-      composing: TextRange.empty,
-    );
-    _focusNode.requestFocus();
-  }
-
-  Widget buildStandaloneCalcButton(
-    CalcButtonConfig button, {
-    required double width,
-    required double height,
-    required double fontSize,
-  }) {
-    return CalculatorButton(
-      config: button,
-      onPressed: _handleCalcButtonTap,
-      width: width,
-      height: height,
-      fontSize: fontSize,
-      showTooltip: _isDesktopPlatform,
-    );
-  }
-
-  Widget buildCalcButtonsPanel(
-    List<List<CalcButtonConfig>> rows, {
-    required bool isCompactLayout,
-    bool includeHexDigits = false,
-  }) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        // Add a hex row only when all rows retain comfortable targets.
-        final minimumRowHeight = 48 * MediaQuery.textScalerOf(context).scale(1);
-        final showHexDigits =
-            includeHexDigits &&
-            constraints.maxWidth >= 480 &&
-            constraints.maxHeight >=
-                (rows.length + 1) * minimumRowHeight + rows.length * 8;
-        var visibleRows = rows;
-        if (showHexDigits) {
-          visibleRows = [rows.first, _hexDigitButtons, ...rows.skip(1)];
-        } else if (includeHexDigits &&
-            constraints.maxWidth < 480 &&
-            constraints.maxHeight < rows.length * 48 + (rows.length - 1) * 8) {
-          // Give the three digit rows first access to the short viewport.
-          visibleRows = [...rows.skip(2), ...rows.take(2)];
-        }
-        return CalculatorButtonGrid(
-          rows: visibleRows,
-          columns: rows[1].length,
-          onPressed: _handleCalcButtonTap,
-          compact: isCompactLayout,
-          desktop: _isDesktopPlatform,
-        );
-      },
-    );
-  }
+  void _handleCalcButtonTap(CalcButtonConfig button) =>
+      _KeypadInput(_controller, _focusNode).press(button, _calculateResult);
 
   @override
   Widget build(BuildContext context) {
     final size = MediaQuery.of(context).size;
     final useWideLayout = _usesWideLayoutPlatform;
-    final phoneResults = isAndroid && _mobileKeypad;
+    final phoneResults = _mobileKeypad;
     final availableHeight =
         size.height - MediaQuery.viewInsetsOf(context).bottom;
     final adaptiveResultsExpanded =
-        useWideLayout ||
+        (useWideLayout && !phoneResults) ||
         (size.width >= 360 &&
             (phoneResults ? availableHeight >= 740 : size.height >= 760));
     final bool useCompactResults = switch (_resultDisplayMode) {
@@ -1281,7 +723,7 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
       child: Semantics(
         label: 'Clear expression',
         button: true,
-        child: IconButton.filledTonal(
+        child: IconButton(
           icon: const Icon(Icons.delete_sweep_outlined),
           tooltip: 'Clear expression',
           onPressed: _clearResult,
@@ -1289,14 +731,15 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
       ),
     );
 
+    final invalidExpression =
+        _bracketAnalysis.hasError || _calculationError != null;
     final expressionBorderColor = isEinkTheme(context)
         ? Colors.black
-        : _bracketAnalysis.hasError
+        : invalidExpression
         ? Theme.of(context).colorScheme.error
-        : Theme.of(context).brightness == Brightness.dark
-        ? const Color(0xFF8A858D)
-        : const Color(0xFF6F6A73);
+        : Theme.of(context).colorScheme.outlineVariant;
     final expressionBorder = OutlineInputBorder(
+      borderRadius: BorderRadius.circular(isEinkTheme(context) ? 4 : 12),
       borderSide: BorderSide(color: expressionBorderColor),
     );
 
@@ -1321,7 +764,6 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
         hexadecimal: hexResult,
         binary: binaryResult,
         floatingPoint: floatResult,
-        hasCalculationError: hasCalculationError,
         selectedLabel: _selectedResultLabel,
         copiedLabel: _copiedResultLabel,
         onSelectedLabelChanged: (label) {
@@ -1335,7 +777,24 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
     }
 
     final isDarkTheme = Theme.of(context).brightness == Brightness.dark;
+    final showKeypadToggle =
+        (_isDesktopPlatform && size.width >= 440) ||
+        (kIsWeb && size.width >= 760);
+    final keypadToggle = WindowChromeActionButton(
+      icon: showCalcButtons
+          ? Icons.keyboard_hide_outlined
+          : Icons.dialpad_outlined,
+      tooltip: showCalcButtons
+          ? 'Hide calculator buttons'
+          : 'Show calculator buttons',
+      onPressed: () => setState(() => showCalcButtons = !showCalcButtons),
+    );
     final headerActions = [
+      WindowChromeActionButton(
+        icon: Icons.view_agenda_outlined,
+        tooltip: 'Notebook',
+        onPressed: _openNotebook,
+      ),
       if (enableHistory)
         WindowChromeActionButton(
           icon: Icons.history,
@@ -1356,17 +815,7 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
           tooltip: 'Add Variable',
           onPressed: _showAddVariableDialog,
         ),
-      WindowChromeActionButton(
-        icon: Icons.dialpad_outlined,
-        tooltip: showCalcButtons
-            ? 'Hide calculator buttons'
-            : 'Show calculator buttons',
-        onPressed: () {
-          setState(() {
-            showCalcButtons = !showCalcButtons;
-          });
-        },
-      ),
+      if (!showKeypadToggle) keypadToggle,
       WindowChromeActionButton(
         icon: isDarkTheme
             ? Icons.light_mode_outlined
@@ -1382,6 +831,7 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
         icon: Icons.settings,
         tooltip: 'Settings',
         onPressed: () async {
+          final previousTarget = clangTarget;
           final result = await showDialog<bool>(
             context: context,
             barrierDismissible: false,
@@ -1390,6 +840,11 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
               showCalcButtonsDesktop: showCalcButtons,
             ),
           );
+          if (!mounted) return;
+          if (previousTarget != clangTarget &&
+              _controller.text.trim().isNotEmpty) {
+            _calculateResult();
+          }
           if (result is bool) {
             setState(() {
               showCalcButtons = result;
@@ -1519,17 +974,10 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
               backgroundColor: Theme.of(context).colorScheme.surface,
               foregroundColor: Theme.of(context).colorScheme.onSurface,
               actions: [
-                MergeSemantics(
-                  child: Semantics(
-                    label: 'Calculate',
-                    button: true,
-                    child: IconButton.filled(
-                      tooltip: 'Calculate',
-                      icon: const Icon(Icons.play_arrow_rounded),
-                      onPressed: _calculateResult,
-                    ),
-                  ),
-                ),
+                if (showKeypadToggle) ...[
+                  keypadToggle,
+                  const SizedBox(width: 4),
+                ],
                 MenuAnchor(
                   menuChildren: headerActions.map((action) {
                     final button = action;
@@ -1574,9 +1022,22 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
                                   decoration: InputDecoration(
                                     border: expressionBorder,
                                     enabledBorder: expressionBorder,
-                                    focusedBorder: expressionBorder,
+                                    focusedBorder: expressionBorder.copyWith(
+                                      borderSide: BorderSide(
+                                        color: invalidExpression
+                                            ? Theme.of(context)
+                                                  .colorScheme
+                                                  .error
+                                            : Theme.of(context)
+                                                  .colorScheme
+                                                  .primary,
+                                        width: 1.5,
+                                      ),
+                                    ),
                                     floatingLabelStyle: TextStyle(
-                                      color: expressionBorderColor,
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .onSurfaceVariant,
                                     ),
                                     labelText: "Enter Expression",
                                     suffixIcon: Row(
@@ -1670,27 +1131,50 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
                                       : (_) => _calculateResult(),
                                 ),
                               ),
-                              if (!_mobileKeypad || !showCalcButtons) ...[
+                              if (!showCalcButtons) ...[
+                                const SizedBox(width: 8),
                                 inlineClearButton,
-                                MergeSemantics(
-                                  child: Semantics(
-                                    label: 'Move cursor left',
-                                    button: true,
-                                    child: IconButton.filledTonal(
-                                      icon: const Icon(Icons.arrow_left),
-                                      tooltip: 'Move cursor left',
-                                      onPressed: () => _moveCursor(-1),
+                                if (size.width >= 480) ...[
+                                  MergeSemantics(
+                                    child: Semantics(
+                                      label: 'Move cursor left',
+                                      button: true,
+                                      child: IconButton(
+                                        icon: const Icon(Icons.arrow_left),
+                                        tooltip: 'Move cursor left',
+                                        onPressed: () => _moveCursor(-1),
+                                      ),
                                     ),
                                   ),
-                                ),
-                                MergeSemantics(
-                                  child: Semantics(
-                                    label: 'Move cursor right',
-                                    button: true,
-                                    child: IconButton.filledTonal(
-                                      icon: const Icon(Icons.arrow_right),
-                                      tooltip: 'Move cursor right',
-                                      onPressed: () => _moveCursor(1),
+                                  MergeSemantics(
+                                    child: Semantics(
+                                      label: 'Move cursor right',
+                                      button: true,
+                                      child: IconButton(
+                                        icon: const Icon(Icons.arrow_right),
+                                        tooltip: 'Move cursor right',
+                                        onPressed: () => _moveCursor(1),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                                const SizedBox(width: 4),
+                                Tooltip(
+                                  message: 'Calculate',
+                                  excludeFromSemantics: true,
+                                  child: FilledButton(
+                                    style: FilledButton.styleFrom(
+                                      minimumSize: const Size(56, 48),
+                                      padding: EdgeInsets.zero,
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(12),
+                                      ),
+                                    ),
+                                    onPressed: _calculateResult,
+                                    child: const Text(
+                                      '=',
+                                      semanticsLabel: 'Calculate',
+                                      style: TextStyle(fontSize: 26),
                                     ),
                                   ),
                                 ),
@@ -1749,8 +1233,47 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
                               ),
                             ),
                           )
-                        else
+                        else if (_calculationError == null)
                           const SizedBox(height: 16),
+                        if (_calculationError case final error?)
+                          Semantics(
+                            liveRegion: true,
+                            child: Padding(
+                              padding: const EdgeInsets.fromLTRB(8, 6, 8, 6),
+                              child: Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Icon(
+                                    Icons.error_outline,
+                                    size: 18,
+                                    color: Theme.of(context).colorScheme.error,
+                                  ),
+                                  const SizedBox(width: 6),
+                                  Expanded(
+                                    child: ConstrainedBox(
+                                      constraints: const BoxConstraints(
+                                        maxHeight: 64,
+                                      ),
+                                      child: SingleChildScrollView(
+                                        primary: false,
+                                        child: Text(
+                                          error.message,
+                                          style: Theme.of(context)
+                                              .textTheme
+                                              .bodyMedium
+                                              ?.copyWith(
+                                                color: Theme.of(context)
+                                                    .colorScheme
+                                                    .error,
+                                              ),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
                         if (showCalcButtons)
                           Align(
                             alignment: Alignment.topLeft,
@@ -1767,19 +1290,12 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
                         const SizedBox(height: 10),
                         if (showCalcButtons) ...[
                           Expanded(
-                            child: LayoutBuilder(
-                              builder: (context, constraints) {
-                                return constraints.maxWidth >= 720
-                                    ? buildWideCalcButtonsBoard()
-                                    : buildCalcButtonsPageView(
-                                        constraints.maxWidth,
-                                      );
-                              },
+                            child: _ExpressionKeypad(
+                              initialPanel: widget.initialPanel,
+                              onPressed: _handleCalcButtonTap,
                             ),
                           ),
-                          if (!phoneResults) const SizedBox(height: 10),
                         ],
-                        if (!phoneResults) const SizedBox(height: 20),
                       ],
                     ),
                   ),

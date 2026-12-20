@@ -311,7 +311,8 @@ class WindowChromeHeader extends StatelessWidget
   final Color? foregroundColor;
 
   @override
-  Size get preferredSize => const Size.fromHeight(_chromeHeaderHeight);
+  Size get preferredSize =>
+      Size.fromHeight(isDesktopPlatform ? _chromeHeaderHeight : 52);
 
   @override
   Widget build(BuildContext context) {
@@ -334,7 +335,7 @@ class WindowChromeHeader extends StatelessWidget
           mainAxisSize: MainAxisSize.min,
           children: [
             SizedBox(
-              height: _chromeHeaderHeight,
+              height: preferredSize.height,
               child: Row(
                 children: [
                   if (leading != null) ...[
@@ -501,14 +502,18 @@ class WindowChromeActionButton extends StatelessWidget {
           message: tooltip,
           excludeFromSemantics: true,
           child: IconButton(
-            icon: Icon(icon, size: 16),
+            icon: Icon(icon, size: isDesktopPlatform ? 16 : 22),
             onPressed: onPressed,
             padding: EdgeInsets.zero,
-            constraints: const BoxConstraints.tightFor(
-              width: _chromeControlButtonSize,
-              height: _chromeControlButtonSize,
-            ),
-            visualDensity: VisualDensity.compact,
+            constraints: isDesktopPlatform
+                ? const BoxConstraints.tightFor(
+                    width: _chromeControlButtonSize,
+                    height: _chromeControlButtonSize,
+                  )
+                : const BoxConstraints.tightFor(width: 48, height: 48),
+            visualDensity: isDesktopPlatform
+                ? VisualDensity.compact
+                : VisualDensity.standard,
             splashRadius: 16,
           ),
         ),

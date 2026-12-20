@@ -92,7 +92,7 @@ class CalculatorButton extends StatelessWidget {
         shadowColor: Colors.transparent,
         overlayColor: Colors.transparent,
         minimumSize: const Size(52, 48),
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
         animationDuration: Duration.zero,
         side: BorderSide(color: Colors.black, width: equals ? 2 : 1.5),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
@@ -100,19 +100,25 @@ class CalculatorButton extends StatelessWidget {
     }
     final isDark = colors.brightness == Brightness.dark;
     final (background, foreground) = switch (role) {
-      _CalcButtonRole.number => (const Color(0xFF454545), Colors.white),
+      _CalcButtonRole.number => (
+        isDark ? colors.surfaceContainerHighest : colors.surfaceContainerLowest,
+        colors.onSurface,
+      ),
       _CalcButtonRole.operator => (
-        isDark ? const Color(0xFF5BE7CF) : const Color(0xFFC9F9ED),
-        const Color(0xFF10241F),
+        isDark ? const Color(0xFF193F40) : const Color(0xFFD3EDE9),
+        isDark ? const Color(0xFF96E9DC) : const Color(0xFF105C56),
       ),
-      _CalcButtonRole.programmer => (
-        isDark ? const Color(0xFF4B435B) : const Color(0xFFE6DCF7),
-        isDark ? Colors.white : const Color(0xFF2A2038),
+      _CalcButtonRole.programmer => (colors.surfaceContainer, colors.onSurface),
+      _CalcButtonRole.utility => (
+        colors.surfaceContainer,
+        colors.onSurfaceVariant,
       ),
-      _CalcButtonRole.utility => (const Color(0xFF4A4A4A), Colors.white),
       _CalcButtonRole.destructive => (
-        isDark ? const Color(0xFFDC3030) : const Color(0xFFFFDED9),
-        isDark ? Colors.white : const Color(0xFF8C1810),
+        Color.alphaBlend(
+          colors.error.withValues(alpha: 0.12),
+          colors.surfaceContainer,
+        ),
+        colors.error,
       ),
       _CalcButtonRole.equals => (colors.primary, colors.onPrimary),
     };
@@ -126,9 +132,9 @@ class CalculatorButton extends StatelessWidget {
     );
     return FilledButton.styleFrom(
       foregroundColor: foreground,
-      shadowColor: colors.shadow.withValues(alpha: 0.22),
+      elevation: 0,
       minimumSize: const Size(52, 48),
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
       textStyle: const TextStyle(
         fontWeight: FontWeight.w700,
         letterSpacing: 0.2,
@@ -143,19 +149,10 @@ class CalculatorButton extends StatelessWidget {
         if (states.contains(WidgetState.hovered)) return hover;
         return background;
       }),
-      elevation: WidgetStateProperty.resolveWith((states) {
-        if (states.contains(WidgetState.pressed)) return 0;
-        if (states.contains(WidgetState.hovered)) {
-          return role == _CalcButtonRole.equals ? 3 : 2;
-        }
-        return role == _CalcButtonRole.equals ? 2 : 1;
-      }),
       side: WidgetStateProperty.resolveWith((states) {
         final focused = states.contains(WidgetState.focused);
         return BorderSide(
-          color: foreground.withValues(
-            alpha: focused ? 0.72 : (isDark ? 0.34 : 0.28),
-          ),
+          color: focused ? foreground : foreground.withValues(alpha: 0.09),
           width: focused ? 2 : 1,
         );
       }),
@@ -180,7 +177,17 @@ class CalculatorButton extends StatelessWidget {
           excludeSemantics: true,
           child: Text(
             config.displayText,
-            style: TextStyle(fontSize: fontSize, fontWeight: FontWeight.w700),
+            style: TextStyle(
+              fontSize: switch (_role) {
+                _CalcButtonRole.equals => 28,
+                _CalcButtonRole.number ||
+                _CalcButtonRole.operator => math.max(21, fontSize),
+                _CalcButtonRole.utility || _CalcButtonRole.destructive =>
+                  config.displayText.length > 1 ? 14 : 21,
+                _CalcButtonRole.programmer => math.min(17, fontSize),
+              },
+              fontWeight: FontWeight.w600,
+            ),
           ),
         ),
       ),
@@ -216,16 +223,29 @@ class CalculatorButtonGrid extends StatelessWidget {
   final bool compact;
   final bool desktop;
 
+  static const gap = 8.0;
+
+  static double rowHeight(
+    double available,
+    int count, {
+    required bool compact,
+  }) {
+    return ((available - gap * (count - 1)) / count).clamp(
+      48.0,
+      compact ? 88.0 : 62.0,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     if (rows.isEmpty) return const SizedBox.shrink();
     return LayoutBuilder(
       builder: (context, constraints) {
-        const gap = 8.0;
-        final height =
-            ((constraints.maxHeight - gap * (rows.length - 1)) / rows.length)
-                .clamp(48.0, compact ? 76.0 : 62.0)
-                .toDouble();
+        final height = rowHeight(
+          constraints.maxHeight,
+          rows.length,
+          compact: compact,
+        );
         return ListView.separated(
           padding: EdgeInsets.zero,
           itemCount: rows.length,

@@ -127,7 +127,6 @@ class _ContainerExplorerState extends State<ContainerExplorer> {
                       value.floatingValue!,
                       decimalPlaces: floatPrecisionNotifier.value,
                     ),
-              hasCalculationError: false,
               selectedLabel: _unit,
               copiedLabel: _copied,
               onSelectedLabelChanged: (unit) => setState(() => _unit = unit),
