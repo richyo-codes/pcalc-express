@@ -28,9 +28,10 @@ android {
 
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            // The Play bundle is signed separately with the hardware upload key.
+            if (providers.environmentVariable("PCALC_PLAY_UNSIGNED").orNull != "1") {
+                signingConfig = signingConfigs.getByName("debug")
+            }
         }
     }
 }
