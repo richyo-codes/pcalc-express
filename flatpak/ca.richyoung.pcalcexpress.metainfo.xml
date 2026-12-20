@@ -12,6 +12,10 @@
       built with Flutter. It targets desktop and mobile platforms and focuses
       on C-like math and logic expressions.
     </p>
+    <p>
+      E-ink mode gives e-book readers and monochrome displays black text on
+      white, outlined keys, and reduced motion.
+    </p>
   </description>
   <categories>
     <category>Utility</category>

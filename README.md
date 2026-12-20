@@ -4,7 +4,46 @@ A programmer's calculator for C/C++ expressions. Cast values, shift bits, work
 with hex and binary, and see the result in four number formats at once.
 
 **[Open the calculator](https://richyo-codes.github.io/pcalc-express/)** — runs in
-your browser with WebAssembly.
+your browser with WebAssembly. **[Try E-ink mode](https://richyo-codes.github.io/pcalc-express/?theme=eink)** for a high-contrast layout with reduced motion.
+
+## Notebook mode
+
+Choose **Notebook** in the application menu to compare several calculations.
+The first cell starts with your current expression. Run one cell with its play
+button or use **Run all**. Tap **Dec** beside an integer result to switch that
+cell to hex or binary.
+
+On touch devices, tap a cell and use the **General** or **Programmer** keypad.
+Press **=** to run just that cell. The toolbar button hides the keypad when
+you want to see more results. Notebook follows **Settings → Use system keyboard**.
+
+<p>
+  <img src="test/screenshots/calculator_notebook_touch.png" alt="Notebook with two calculations and the General keypad open under the selected cell" height="540">
+  <img src="test/screenshots/calculator_notebook.png" alt="Four notebook results showing a bit mask, a byte swap, a 64-bit shift and floating-point division" height="540">
+</p>
+
+- **Shift+Enter** runs the cell and advances to the next one.
+- **Ctrl+Enter** or **⌘+Enter** runs the cell in place.
+- **Open in calculator** sends one expression back to the keypad.
+
+Cells run independently. Switching views keeps your work for the current
+session. Closing the app or refreshing the browser clears the notebook.
+
+## On Android e-book readers
+
+Keep a calculator alongside your technical books. Enter hex values, masks, and
+bit shifts on the built-in keypad without opening the Android keyboard. The
+E-ink theme uses black text on white, outlined keys, and a solid **=** key.
+Tap **General** or **Programmer** to switch panels without a sliding animation.
+
+On compatible Android readers, pcalc checks for BOOX, Likebook, and Meebook
+device names and starts in E-ink mode if you haven’t saved a theme. You can
+also select **Settings → Theme → E-ink** on any device. To keep the keypad
+in view, turn off **Settings → Use system keyboard**.
+
+<img src="test/screenshots/calculator_ereader_eink.png" alt="E-ink mode in a portrait reader layout showing 0xAA00 | 0x55 as AA 55, with outlined keys and a wide black equals key" width="400">
+
+## On desktop and phone
 
 <img src="test/screenshots/calculator_desktop_recursive_lambda.png" alt="PCalc Express evaluating a multiline recursive C++ factorial lambda, showing 3628800 with a compact 32-bit display" width="960">
 
@@ -13,12 +52,11 @@ evaluates `10!` entirely at compile time.
 
 <img src="test/screenshots/calculator_phone_embedded_bits.png" alt="PCalc Express evaluating an embedded-style bit pattern expression, showing 43605, hexadecimal AA 55, and binary 10101010 01010101" width="393">
 
-The compact editor is equally useful for masks, shifts, and protocol bytes:
-`((0xA5 << 8) | 0x5A) ^ 0x0F0F` produces the recognizable `0xAA55`.
+Combine two bytes with `0xAA00 | 0x55` to get `0xAA55`.
 
 ## Built for expressions
 
-Powered by [Clang constexpr](https://github.com/richyo-codes/dart-clang-constexpr),
+Powered by [Clang constexpr](https://github.com/richyo-codes/clang-constexpr.dart),
 PCalc Express uses C/C++ constant-expression rules, including casts, bitwise
 operations, character literals, and constexpr-capable C++ lambdas. Choose your language
 standard in **Settings → Advanced**.
@@ -59,8 +97,6 @@ are not accepted; results must be numeric constant expressions.
   switch between light and dark themes from the application menu.
 - **Settings → Use system keyboard** lets you choose the phone keyboard or the
   calculator keypad. Your choice is saved; physical keyboards remain usable.
-- **Settings → Theme → E-ink** uses black text, white surfaces, outlined keys,
-  and reduced motion for e-readers.
 - Screen readers receive named expression, result, keypad, application, and
   window controls. See the [accessibility guide](docs/accessibility.md) for
   widget tests and real GTK4/AT-SPI validation.

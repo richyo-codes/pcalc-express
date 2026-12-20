@@ -6,7 +6,7 @@
     "display": "standalone",
     "background_color": "#FFFFFF",
     "theme_color": "#B71C1C",
-    "description": "Programmer-focused expression calculator.",
+    "description": "Evaluate C/C++ expressions and compare results in Notebook. E-ink mode offers high contrast and reduced motion for e-book readers.",
     "categories": ["utilities", "productivity"],
     "orientation": "any",
     "prefer_related_applications": false,
