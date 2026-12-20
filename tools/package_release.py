@@ -50,7 +50,7 @@ def package(platform, tag, output):
         archive("build/windows/x64/runner/Release", "windows-x64", zip_format=True)
     elif platform == "macos":
         # Flutter's macOS release app contains the supported target slices.
-        archive("build/macos/Build/Products/Release/pcalc_express.app", "macos")
+        archive("build/macos/Build/Products/Release/pcalc express.app", "macos")
     elif platform == "web":
         archive("build/web", "web-wasm", zip_format=True)
     else:

@@ -474,7 +474,7 @@ jobs:
         with:
           name: pcalc-express-macos-app
           version: ${{ steps.version.outputs.semver }}
-          path: build/macos/Build/Products/Release/pcalc_express.app/
+          path: build/macos/Build/Products/Release/pcalc express.app/
           append-max-detail-suffix: true
           retention-days: 7
 
