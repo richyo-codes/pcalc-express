@@ -23,24 +23,23 @@ self.addEventListener('fetch', (event) => {
   const requestUrl = new URL(event.request.url);
   if (requestUrl.origin !== self.location.origin) return;
 
-  event.respondWith(
-    fetch(event.request)
-      .then(async (response) => {
-        if (response.ok) {
-          try {
-            const cache = await caches.open(cacheName);
-            await cache.put(event.request, response.clone());
-          } catch (_) {
-            // A full or unavailable cache must not prevent online use.
-          }
-        }
-        return response;
-      })
-      .catch(async () => {
-        const cached = await caches.match(event.request);
-        if (cached) return cached;
-        if (event.request.mode === 'navigate') return caches.match('index.html');
-        throw new Error('Resource unavailable offline');
-      }),
-  );
+  const onlineResponse = fetch(event.request);
+  // Clone before handing the body to the client. Cache the stream alongside
+  // the download so WebAssembly compilation can start as bytes arrive.
+  event.waitUntil(onlineResponse.then(async (response) => {
+    if (response.ok) {
+      const copy = response.clone();
+      const cache = await caches.open(cacheName);
+      await cache.put(event.request, copy);
+    }
+  }).catch(() => {
+    // Network or cache failures must not interrupt delivery to the client.
+  }));
+
+  event.respondWith(onlineResponse.catch(async () => {
+    const cached = await caches.match(event.request);
+    if (cached) return cached;
+    if (event.request.mode === 'navigate') return caches.match('index.html');
+    throw new Error('Resource unavailable offline');
+  }));
 });
