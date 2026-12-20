@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pcalc_express/calculator.dart';
 
@@ -32,6 +34,35 @@ void main() {
     expect(find.bySemanticsLabel('Decimal point'), findsOneWidget);
     expect(find.bySemanticsLabel('Application menu'), findsOneWidget);
     expect(find.bySemanticsLabel('Close'), findsOneWidget);
+
+    // A name alone is insufficient: keyboard focus must reach the same
+    // accessible node that exposes the button's activation action.
+    final menu = find.bySemanticsLabel('Application menu');
+    for (var step = 0; step < 80; step++) {
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+      if (tester
+          .getSemantics(menu)
+          .getSemanticsData()
+          .hasFlag(SemanticsFlag.isFocused)) {
+        break;
+      }
+    }
+    final data = tester.getSemantics(menu).getSemanticsData();
+    expect(data.hasFlag(SemanticsFlag.isFocusable), isTrue);
+    expect(data.hasFlag(SemanticsFlag.isFocused), isTrue);
+    expect(data.hasAction(SemanticsAction.tap), isTrue);
+
+    // Result labels must augment the real selectable text, retaining its
+    // editing protocol even though results are read-only.
+    final decimal = find.bySemanticsLabel('Decimal result');
+    await tester.tap(decimal);
+    await tester.pump();
+    final resultData = tester.getSemantics(decimal).getSemanticsData();
+    expect(resultData.hasFlag(SemanticsFlag.isTextField), isTrue);
+    expect(resultData.hasFlag(SemanticsFlag.isReadOnly), isTrue);
+    expect(resultData.hasFlag(SemanticsFlag.isFocused), isTrue);
+    expect(resultData.hasAction(SemanticsAction.setSelection), isTrue);
     semantics.dispose();
   });
 }
