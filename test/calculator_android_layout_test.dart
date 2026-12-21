@@ -637,6 +637,20 @@ void main() {
     expect(find.text('42'), findsOneWidget);
   });
 
+  testWidgets('tall wide keypad keeps the last row beside the digits', (
+    tester,
+  ) async {
+    await _pumpCalculatorHarness(tester, surfaceSize: const Size(928, 1117));
+    Rect key(String label) =>
+        tester.getRect(find.widgetWithText(FilledButton, label).hitTestable());
+
+    expect(find.byType(PageView), findsNothing);
+    expect(key('0').top - key('1').bottom, closeTo(8, 0.1));
+    expect(key('=').top, key('0').top);
+    expect(key('=').right, closeTo(key('+').right, 0.1));
+    expect(key('=').height, key('1').height);
+  });
+
   testWidgets('tablet shows the numeric and programmer keys side by side', (
     tester,
   ) async {

@@ -443,8 +443,18 @@ class _ExpressionKeypadState extends State<_ExpressionKeypad> {
         );
         return Column(
           children: [
-            Expanded(child: grid),
-            const SizedBox(height: 8),
+            // The wide grid stops growing at five full rows. Keep the
+            // footer next to the digits even when the window is taller.
+            if (compact)
+              Expanded(child: grid)
+            else
+              Flexible(
+                child: SizedBox(
+                  height: 5 * height + 4 * CalculatorButtonGrid.gap,
+                  child: grid,
+                ),
+              ),
+            const SizedBox(height: CalculatorButtonGrid.gap),
             _buildKeypadFooter(height, programmer: programmer),
           ],
         );
